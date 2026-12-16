@@ -35,3 +35,7 @@ Local artifact export now enforces digest-bound approval evidence, verifies copi
 ## Direct Android compilation milestone
 
 84/84 tests passed at 5bfb7d8. Real BlackDream Java and 2048 static web sources converted through direct CLI into debug-signed verified APKs and private store. See [DIRECT_ANDROID.md](DIRECT_ANDROID.md). Install/runtime and modern Gradle builds remain pending.
+
+## Android build cache and expanded acceptance
+
+91/91 tests passed at 42517ea. Five real static web repositories and one Java repository built into structurally verified development APKs across checkpoints. Project-specific development certificates, verified cache and disposable non-debug candidate signing passed real artifact tests. See [DIRECT_ANDROID.md](DIRECT_ANDROID.md). Modern Gradle and device runtime are still blocked; production security and public distribution remain unaccepted.

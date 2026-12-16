@@ -20,14 +20,16 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Standalone browser installation | ⬜ | Actual install test pending |
 | Android native source to APK | 🟨 | Direct dependency-free Java route built BlackDream in Colab; modern Gradle source build and device tests pending |
 | Direct Java source to signed development APK (BlackDream) | 🟩 | Real pinned repository through queue, compiler, signature verification and artifact store |
-| Static web to signed development APK (2048) | 🟩 | Real pinned repository to verified APK and private store; Android WebView runtime pending |
+| Static web to signed development APK | 🟩 | Five real pinned web repositories built and verified; Android WebView runtime pending |
 | Capacitor web to native | 🟨 | Configured-project command planner; actual build pending |
 | Tauri desktop/mobile builds | 🟨 | Linux desktop command planner; actual builds pending |
 | Flutter / Expo / React Native | 🟨 | Configured Android command planners; actual builds pending |
 | Apple artifact generation | 🟨 | Xcode simulator/macOS build plans tested; actual macOS host required |
 | Build isolation and queue | 🟨 | SQLite queue, retry, lease fencing and artifact handoff tested; production isolation pending |
 | APK signature, permissions and integrity inspection | 🟩 | Real upstream NewPipe v0.29.3 APK verified; modified APK rejected |
-| Release signing, vulnerability review and publisher identity | 🟨 | Approval policy exists; real release signing and security evidence pending |
+| Operator-controlled candidate signing | 🟩 | Real APK re-signed with disposable non-debug test key, pinned certificate verified |
+| Release security, vulnerability review and publisher identity | 🟨 | Production key governance and trusted security evidence pending |
+| Direct Android build caching | 🟩 | Real cache hit 2.33 s vs 9.89 s uncached; identical hash and certificate |
 | Bubblewrap | 🟨 | TWA command planning; compilation pending |
 | Dependency scanning | 🟨 | npm lockfile inventory and optional OSV interface; live scanning pending |
 | Android device testing | 🟨 | Authorized ADB install/launch/cleanup runner tested with fixtures; no device attached |
@@ -36,7 +38,7 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Approved local artifact export | 🟩 | Component tests: denial, digest recheck, no overwrite |
 | Public authenticated downloads | ⬜ | Not exposed |
 
-Last recorded KRON branch Colab regression: **84/84 passed, 0 failed** (2026-12-16; code commit `5bfb7d8`); separate real Chromium smoke test passed. Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
+Last recorded KRON branch Colab regression: **91/91 passed, 0 failed** (2026-12-16; code commit `42517ea`); separate real Chromium smoke test passed. Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
 
 ### Product scope (18 functional requirements)
 
@@ -124,4 +126,4 @@ python -m repo2app.direct_cli https://github.com/jordanade/BlackDream \\
   --r8 /path/to/r8.jar --tools /usr/bin --workdir ./private-builds --authorized
 ```
 
-For reviewed static web repositories use --route android-web plus --package and --name. This is an offline WebView development wrapper without a native bridge or Internet permission, not a universal porting solution. Ephemeral development keys prevent reproducible APK hashes and update continuity; release key management is pending. No device runtime test yet. See docs/DIRECT_ANDROID.md.
+For reviewed static web repositories use --route android-web plus --package and --name. This is an offline WebView development wrapper without a native bridge or Internet permission, not a universal porting solution. Project-scoped private development keys preserve signing identity across rebuilds. Verified local cache returns identical APK bytes for identical source and toolchain inputs. Forced rebuild hashes may differ. Operator-controlled candidate signing is implemented and tested with a disposable key; production key governance remains pending. No device runtime test yet. See docs/DIRECT_ANDROID.md.
