@@ -12,7 +12,7 @@ HEX_SHA = re.compile(r"^[a-f0-9]{40}$")
 # This is a preliminary review filter, not proof of permission to redistribute.
 REDISTRIBUTABLE = {
     "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause",
-    "ISC", "MPL-2.0", "GPL-2.0", "GPL-3.0",
+    "CC0-1.0", "ISC", "MPL-2.0", "GPL-2.0", "GPL-3.0",
     "GPL-2.0-only", "GPL-3.0-only", "GPL-2.0-or-later",
     "GPL-3.0-or-later", "LGPL-2.1", "LGPL-3.0",
     "AGPL-3.0", "AGPL-3.0-or-later", "Unlicense",
