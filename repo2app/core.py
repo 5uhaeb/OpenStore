@@ -159,7 +159,7 @@ def build_plan(record: dict, module: str | None = None) -> dict:
         raise RepoError("Repository is not a supported Gradle Android application.")
     modules = android["modules"]
     chosen = module or ("app" if "app" in modules else modules[0])
-    if chosen not in modules:
+    if chosen not in modules or not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", chosen) or any(x in {".",".."} for x in chosen.split("/")):
         raise RepoError("Requested Android module not detected.")
     task = ":" + ":".join(chosen.split("/")) + ":assembleDebug"
     return {

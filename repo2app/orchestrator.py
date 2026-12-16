@@ -8,7 +8,7 @@ ROUTE_KINDS = {"android-gradle":{"apk","aab"}, "pwa-static":{"pwa"},
                "expo":{"apk","aab"}, "react-native":{"apk","aab"},
                "bubblewrap":{"apk","aab"}, "tauri":{"apk","aab"}}
 
-def handoff(store, lease, output, kind, storage):
+def handoff(store, lease, output, kind, storage, inspection=None):
     """Called by a trusted adapter after compilation; never from a user request."""
     spec=lease["spec"]
     if kind not in ROUTE_KINDS.get(spec["route"],set()):
@@ -18,6 +18,10 @@ def handoff(store, lease, output, kind, storage):
     record=ingest(output,storage,kind,spec["repository"],spec["commit"])
     if not verify_stored(storage,record["sha256"]):
         raise ValueError("Stored artifact integrity failure")
+    if inspection is not None:
+        if kind!="apk" or not inspection.get("structurally_valid") or inspection.get("sha256")!=record["sha256"]:
+            raise ValueError("Inspection evidence does not match artifact")
+        record["inspection"]=inspection
     store.finish(lease["id"],lease["token"],record)
     return record
 
