@@ -87,12 +87,8 @@ public class MainActivity extends Activity {
                 Uri uri=request.getUrl();
                 if (!allowed(uri) || !"GET".equals(request.getMethod())) return denied();
                 String path=uri.getPath();
-                if (path==null || !path.startsWith("/www/")) return denied();
-                String file=path.substring(5);
-                if (file.isEmpty() || file.endsWith("/")) file+="index.html";
-                for(String part:file.split("/",-1)) {
-                    if(part.isEmpty() || part.equals(".") || part.equals("..") || part.contains("\\")) return denied();
-                }
+                String file=LocalAssetPath.resolve(path,uri.getEncodedPath());
+                if(file==null) return denied();
                 try {
                     String mime=URLConnection.guessContentTypeFromName(file);
                     if(file.endsWith(".js") || file.endsWith(".mjs")) mime="application/javascript";
@@ -111,7 +107,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         root.requestApplyInsets();
         if (state==null || web.restoreState(state)==null)
-            web.loadUrl("https://"+HOST+"/www/ENTRY_PAGE");
+            web.loadUrl("https://"+HOST+"/ENTRY_PAGE");
     }
     @Override public void onBackPressed() {
         if (web!=null && web.canGoBack()) web.goBack();
@@ -122,7 +118,16 @@ public class MainActivity extends Activity {
         if(web!=null) web.saveState(state);
     }
     private boolean navigate(Uri u,boolean gesture) {
-        if(allowed(u)) return false;
+        if(allowed(u)) {
+            String path=u.getPath();
+            String file=LocalAssetPath.resolve(path,u.getEncodedPath());
+            // Redirect only existing local directory indexes; preserve query and fragment.
+            if(file!=null && !path.endsWith("/") && !assetExists(file) && assetExists(file+"/index.html")) {
+                web.loadUrl(u.buildUpon().encodedPath(u.getEncodedPath()+"/").build().toString());
+                return true;
+            }
+            return false;
+        }
         String scheme=u.getScheme();
         if(gesture && ("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme))
             && u.getHost()!=null && !HOST.equalsIgnoreCase(u.getHost())
@@ -145,12 +150,17 @@ public class MainActivity extends Activity {
     }
     private boolean allowed(Uri u) {
         return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPort()==-1
-            && u.getUserInfo()==null && u.getPath()!=null && u.getPath().startsWith("/www/");
+            && u.getUserInfo()==null && LocalAssetPath.resolve(u.getPath(),u.getEncodedPath())!=null;
+    }
+    private boolean assetExists(String file) {
+        try(InputStream ignored=getAssets().open("www/"+file)) {return true;}
+        catch(IOException failure) {return false;}
     }
     private WebResourceResponse denied() {
         return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.<String,String>emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
 }'''
+LOCAL_ASSET_PATH='package APP_PACKAGE;\n\nfinal class LocalAssetPath {\n    private LocalAssetPath() {}\n    static String resolve(String path,String encoded) {\n        if(path==null || encoded==null || !path.startsWith("/") || path.length()>2048) return null;\n        String lower=encoded.toLowerCase(java.util.Locale.ROOT);\n        // Avoid ambiguous separators, nested encodings and control characters.\n        if(lower.contains("%2f") || lower.contains("%5c") || lower.contains("%25")) return null;\n        String file=path.substring(1);\n        if(file.isEmpty() || file.endsWith("/")) file+="index.html";\n        for(String part:file.split("/",-1)) {\n            if(part.isEmpty() || part.equals(".") || part.equals("..") || part.contains("\\\\") || part.contains("%")) return null;\n            for(int i=0;i<part.length();i++) if(Character.isISOControl(part.charAt(i))) return null;\n        }\n        return file;\n    }\n}'
 MODERN_INSETS=r'''if(Build.VERSION.SDK_INT>=30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets insets) {
@@ -223,6 +233,7 @@ def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_
             '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="'+str(version_code)+'" android:versionName="'+str(version_code)+'.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="'+str(target_sdk)+'"/><application android:label="'+escape(name, {'"':'&quot;'})+'" android:theme="@android:style/Theme.Material.Light.NoActionBar"'+back_attr+' android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
         java=project/"src"/Path(*package.split("."))/"MainActivity.java"
         java.parent.mkdir(parents=True);java.write_text(JAVA.replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APP_VERSION",str(version_code)).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 and target_sdk>=35 else ""))
+        (java.parent/"LocalAssetPath.java").write_text(LOCAL_ASSET_PATH.replace("APP_PACKAGE",package))
         result=_build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)
         if not result.get("launchable_activity"): raise ValueError("Missing launchable activity")
         return result

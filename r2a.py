@@ -8,13 +8,15 @@ import hashlib
 import json
 import re
 import sys
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
+from zipfile import BadZipFile
 
 import requests
 
 from repo2app.core import HEX_SHA, REDISTRIBUTABLE, RepoError, _json, _tree_paths, parse_repo_url
 from repo2app.platforms import route_for_paths
 from repo2app.direct_cli import convert
+from repo2app.mobile_review import review_apk
 
 
 def plan_paths(paths, web_root=None):
@@ -87,12 +89,18 @@ def main(argv=None):
             raise RepoError("Build requires --authorized, --platform, --r8 and --tools")
         result = plan(a.repository, a.commit, a.license, a.web_root)
         if a.command == "build" and result["status"] == "direct":
+            route = result["route"]
             result = convert(a.repository, a.commit, a.license, result["route"], a.workdir,
                              a.platform, a.r8, a.tools, authorized=True,
                              package=a.package or default_package(a.repository),
                              name=a.name or parse_repo_url(a.repository)[1],
                              web_root=result.get("web_root", "."), target_sdk=a.target_sdk,
                              version_code=a.version_code)
+            if route == "android-web":
+                try:
+                    result["mobile_review"] = review_apk(Path(a.workdir)/"artifacts"/result["artifact"]["sha256"])
+                except (OSError, ValueError, BadZipFile):
+                    result["mobile_review"] = {"status":"review-unavailable","flags":["manual-review-required"]}
         print(json.dumps(result, indent=2))
         return 3 if a.command == "build" and "artifact" not in result else 0
     except (ValueError, OSError, requests.RequestException) as exc:

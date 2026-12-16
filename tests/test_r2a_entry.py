@@ -52,3 +52,16 @@ def test_symlink_rejected(monkeypatch):
     monkeypatch.setattr(r2a, "_json", lambda *a: {"tree": [{"type": "blob", "path": "index.html", "mode": "120000"}]})
     with pytest.raises(RepoError):
         plan("https://github.com/a/b", "a"*40, "MIT")
+
+
+def test_build_includes_mobile_review(monkeypatch, tmp_path, capsys):
+    import r2a
+    import json
+    monkeypatch.setattr(r2a,"plan",lambda *a: {"status":"direct","route":"android-web"})
+    monkeypatch.setattr(r2a,"convert",lambda *a,**k: {"artifact":{"sha256":"b"*64},"cache_hit":True})
+    def review(p):
+        assert p == tmp_path/"artifacts"/("b"*64)
+        return {"status":"advisory-only","flags":[]}
+    monkeypatch.setattr(r2a,"review_apk",review)
+    assert main(["build","https://github.com/a/b","--commit","a"*40,"--license","MIT","--authorized","--platform","p","--r8","r","--tools","t","--workdir",str(tmp_path)])==0
+    assert json.loads(capsys.readouterr().out)["mobile_review"]["status"]=="advisory-only"

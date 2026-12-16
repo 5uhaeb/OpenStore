@@ -36,7 +36,7 @@ class WebAndroidTests(unittest.TestCase):
                     build_web(d,d,d,d,d,"https://github.com/acme/app","a"*40,"MIT","com.example.app","Demo",True,entry_page=entry)
     def test_navigation_and_insets_template(self):
         from repo2app.web_android import JAVA,MODERN_INSETS
-        for token in ("web.canGoBack()","web.goBack()","request.hasGesture()","request.isForMainFrame()","Open external link?","Intent.CATEGORY_BROWSABLE",'file.endsWith("/")'):
+        for token in ("web.canGoBack()","web.goBack()","request.hasGesture()","request.isForMainFrame()","Open external link?","Intent.CATEGORY_BROWSABLE",'LocalAssetPath.resolve'):
             self.assertIn(token,JAVA)
         self.assertIn("Type.systemBars()",MODERN_INSETS)
         self.assertIn("Type.displayCutout()",MODERN_INSETS)
@@ -47,7 +47,7 @@ class WebAndroidTests(unittest.TestCase):
             root=Path(d);(root/"demo").mkdir();(root/"demo/index.html").write_text("<html>demo</html>")
             platform=root/"android-35/android.jar"
             def inspect_project(project,*args,**kwargs):
-                self.assertIn("www/demo/index.html",(project/"src/com/example/app/MainActivity.java").read_text())
+                self.assertIn('HOST+"/demo/index.html"',(project/"src/com/example/app/MainActivity.java").read_text())
                 self.assertIn('android:versionCode="2"',(project/"AndroidManifest.xml").read_text())
                 self.assertNotIn("android.permission.INTERNET",(project/"AndroidManifest.xml").read_text())
                 return {"launchable_activity":"com.example.app.MainActivity"}
