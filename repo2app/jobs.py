@@ -79,6 +79,20 @@ class JobStore:
             out["spec"] = json.loads(out["spec"])
             return out
 
+    def claim_specific(self, job, owner, ttl=60):
+        if not owner or not 1 <= ttl <= 3600:
+            raise ValueError("Invalid lease")
+        now=self.clock()
+        token=uuid.uuid4().hex
+        with self.tx() as db:
+            n=db.execute("""UPDATE jobs SET state='running',attempts=attempts+1,owner=?,token=?,expires=?,updated=?
+                WHERE id=? AND state='queued' AND attempts<max_attempts""",(owner,token,now+ttl,now,job)).rowcount
+            if n!=1:
+                raise JobConflict("Job not claimable")
+            out=dict(db.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone())
+            out["spec"]=json.loads(out["spec"])
+            return out
+
     def heartbeat(self, job, token, ttl=60):
         if not 1 <= ttl <= 3600:
             raise ValueError("Invalid lease")
