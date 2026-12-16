@@ -11,7 +11,7 @@ def _has_any(paths: set[str], candidates: tuple[str, ...]) -> bool:
 
 
 def _any_suffix(paths: set[str], suffixes: tuple[str, ...]) -> bool:
-    return any(path.endswith(suffix) for path in paths)
+    return any(path.endswith(suffix) for path in paths for suffix in suffixes)
 
 
 def route_for_paths(paths: set[str]) -> list[dict]:
