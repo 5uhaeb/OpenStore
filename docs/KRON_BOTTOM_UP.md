@@ -31,3 +31,7 @@ Local artifact export now enforces digest-bound approval evidence, verifies copi
 ## Android checkpoint
 
 77/77 regression tests passed at 22a6a55. Real upstream NewPipe APK inspection passed and modified APK rejected. Android CLI, worker hardening and device smoke-test runner added; actual Docker build and device launch pending. See [Android acceptance](ANDROID_ACCEPTANCE.md).
+
+## Direct Android compilation milestone
+
+84/84 tests passed at 5bfb7d8. Real BlackDream Java and 2048 static web sources converted through direct CLI into debug-signed verified APKs and private store. See [DIRECT_ANDROID.md](DIRECT_ANDROID.md). Install/runtime and modern Gradle builds remain pending.

@@ -1,6 +1,6 @@
 # OpenStore · Repo2App Alpha
 
-An open-source-first Android marketplace prototype: discover GitHub apps, inspect their provenance, and request a **sandboxed, source-pinned Android build** when no APK exists. Repo2App currently packages browser-ready static sites and plans native Android builds; native compilation remains unverified. It does **not** automatically port desktop/web code to native Android.
+An open-source-first Android marketplace prototype: discover GitHub apps, inspect their provenance, and request a **sandboxed, source-pinned Android build** when no APK exists. Repo2App currently packages browser-ready static sites and plans native Android builds; restricted Java and static web APK compilation verified; general Gradle builds remain unverified. It does **not** automatically port desktop/web code to native Android.
 
 ## Scope and progress
 
@@ -18,7 +18,9 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Build log diagnosis | 🟩 | MIT AndroidForge adapter; missing-SDK and missing-log tests pass |
 | Browser runtime and offline smoke test (2048) | 🟩 | Pinned real application tested in Chromium; standalone install pending |
 | Standalone browser installation | ⬜ | Actual install test pending |
-| Android native source to APK | 🟨 | Operator CLI and build-to-verification pipeline tested with fixtures; real source build through engine pending |
+| Android native source to APK | 🟨 | Direct dependency-free Java route built BlackDream in Colab; modern Gradle source build and device tests pending |
+| Direct Java source to signed development APK (BlackDream) | 🟩 | Real pinned repository through queue, compiler, signature verification and artifact store |
+| Static web to signed development APK (2048) | 🟩 | Real pinned repository to verified APK and private store; Android WebView runtime pending |
 | Capacitor web to native | 🟨 | Configured-project command planner; actual build pending |
 | Tauri desktop/mobile builds | 🟨 | Linux desktop command planner; actual builds pending |
 | Flutter / Expo / React Native | 🟨 | Configured Android command planners; actual builds pending |
@@ -34,7 +36,7 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Approved local artifact export | 🟩 | Component tests: denial, digest recheck, no overwrite |
 | Public authenticated downloads | ⬜ | Not exposed |
 
-Last recorded KRON branch Colab regression: **77/77 passed, 0 failed** (2026-12-16; code commit `22a6a55`); separate real Chromium smoke test passed. Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
+Last recorded KRON branch Colab regression: **84/84 passed, 0 failed** (2026-12-16; code commit `5bfb7d8`); separate real Chromium smoke test passed. Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
 
 ### Product scope (18 functional requirements)
 
@@ -110,3 +112,16 @@ python -m repo2app.android_cli https://github.com/OWNER/REPO \\
 ````
 
 The CLI requires the reviewed SHA to match the inspected HEAD, runs a bounded isolated build, verifies one APK with AAPT2 and APKSigner, and stores it privately. Never expose this CLI directly to public users. A successful inspection does not approve distribution. See docs/ANDROID_ACCEPTANCE.md.
+
+## Direct Android build routes (experimental)
+
+On a disposable reviewed-source host, install the Ubuntu open-source tools aapt, apksigner, zipalign, android-sdk-platform-23 and Java. Use the D8/R8 JAR 8.3.8 from Maven Central (net.mbonnin.r8:r8); its tested SHA-256 is pinned in direct_android.py. Review the artifact and its license before use.
+
+```bash
+python -m repo2app.direct_cli https://github.com/jordanade/BlackDream \\
+  --commit 97850741d35bdd6af2f0f211741ea42008cd1905 --license MIT \\
+  --route android-java --platform /usr/lib/android-sdk/platforms/android-23/android.jar \\
+  --r8 /path/to/r8.jar --tools /usr/bin --workdir ./private-builds --authorized
+```
+
+For reviewed static web repositories use --route android-web plus --package and --name. This is an offline WebView development wrapper without a native bridge or Internet permission, not a universal porting solution. Ephemeral development keys prevent reproducible APK hashes and update continuity; release key management is pending. No device runtime test yet. See docs/DIRECT_ANDROID.md.
