@@ -21,3 +21,9 @@ Code checkpoint b91b440: 55/55 tests passed in Colab. Main and Claude patch rema
 Real single-command Colab benchmark: gabrielecirulli/2048 commit 478b6ec346e3787f589e4af751378d06ded4cbbc, 332653 bytes, 39 entries, SHA-256 8e6f4c6c9b82d8508e33492ecead98a03def4d9abfb552988c2d090496909f5e. Distribution approval false. No native APK built by KRON. No GitHub Actions used.
 
 Do not confuse command planning or ZIP generation with runtime acceptance. Run only reviewed sources on disposable hosts. No public distribution until trusted approval evidence and host isolation are integrated.
+
+## Runtime and export checkpoint
+
+Code commit 364edbc: 58/58 regression tests passed in Colab. Separate opt-in browser smoke test (d0231a3) passed on Chromium 160.0.8195.19 for pinned 2048: page rendering, game state change after keyboard input, service worker control, offline reload and zero JavaScript page errors. Standalone PWA installation not tested. Reproduce with Playwright installed and PYTHONPATH=. python tests/browser_smoke_2048.py on a disposable host.
+
+Local artifact export now enforces digest-bound approval evidence, verifies copied bytes, refuses overwrites and rejects tampered artifacts. Three component tests passed. The approval evidence must come from trusted operators/validators; public authenticated downloads and actual distribution approval are not implemented. No native APK was generated or tested in this checkpoint. No GitHub Actions used.

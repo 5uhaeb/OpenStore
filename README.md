@@ -16,7 +16,8 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Static web package generation | 🟩 | MDN Cycle Tracker and 2048 ZIP artifacts in Colab |
 | Source attribution and package hashes | 🟩 | Static package tests |
 | Build log diagnosis | 🟩 | MIT AndroidForge adapter; missing-SDK and missing-log tests pass |
-| Browser install and offline runtime | ⬜ | Device/browser tests required |
+| Browser runtime and offline smoke test (2048) | 🟩 | Pinned real application tested in Chromium; standalone install pending |
+| Standalone browser installation | ⬜ | Actual install test pending |
 | Android native source to APK | 🟨 | Worker exists; SDK and Docker unavailable in current Colab |
 | Capacitor web to native | 🟨 | Configured-project command planner; actual build pending |
 | Tauri desktop/mobile builds | 🟨 | Linux desktop command planner; actual builds pending |
@@ -27,9 +28,12 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Bubblewrap | 🟨 | TWA command planning; compilation pending |
 | Dependency scanning | 🟨 | npm lockfile inventory and optional OSV interface; live scanning pending |
 | Android device testing | 🟨 | ADB command planning; actual device tests pending |
-| One-click end-to-end build | 🟨 | Single-command static PWA pipeline tested on 2048; native and public UI integration pending |
+| Single-command static PWA conversion (2048) | 🟩 | Real pinned repository to stored package to functional offline Chromium run |
+| One-click end-to-end build (all supported routes) | 🟨 | Native and public UI integration pending |
+| Approved local artifact export | 🟩 | Component tests: denial, digest recheck, no overwrite |
+| Public authenticated downloads | ⬜ | Not exposed |
 
-Last recorded KRON branch Colab regression: **55/55 passed, 0 failed** (2026-12-16; code commit `b91b440`). Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
+Last recorded KRON branch Colab regression: **58/58 passed, 0 failed** (2026-12-16; code commit `364edbc`); separate real Chromium smoke test passed. Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
 
 ### Product scope (18 functional requirements)
 
