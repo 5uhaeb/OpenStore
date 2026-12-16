@@ -18,22 +18,23 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Build log diagnosis | 🟩 | MIT AndroidForge adapter; missing-SDK and missing-log tests pass |
 | Browser runtime and offline smoke test (2048) | 🟩 | Pinned real application tested in Chromium; standalone install pending |
 | Standalone browser installation | ⬜ | Actual install test pending |
-| Android native source to APK | 🟨 | Worker exists; SDK and Docker unavailable in current Colab |
+| Android native source to APK | 🟨 | Operator CLI and build-to-verification pipeline tested with fixtures; real source build through engine pending |
 | Capacitor web to native | 🟨 | Configured-project command planner; actual build pending |
 | Tauri desktop/mobile builds | 🟨 | Linux desktop command planner; actual builds pending |
 | Flutter / Expo / React Native | 🟨 | Configured Android command planners; actual builds pending |
 | Apple artifact generation | 🟨 | Xcode simulator/macOS build plans tested; actual macOS host required |
 | Build isolation and queue | 🟨 | SQLite queue, retry, lease fencing and artifact handoff tested; production isolation pending |
-| Signing, APK security and verification | ⬜ | Pending |
+| APK signature, permissions and integrity inspection | 🟩 | Real upstream NewPipe v0.29.3 APK verified; modified APK rejected |
+| Release signing, vulnerability review and publisher identity | 🟨 | Approval policy exists; real release signing and security evidence pending |
 | Bubblewrap | 🟨 | TWA command planning; compilation pending |
 | Dependency scanning | 🟨 | npm lockfile inventory and optional OSV interface; live scanning pending |
-| Android device testing | 🟨 | ADB command planning; actual device tests pending |
+| Android device testing | 🟨 | Authorized ADB install/launch/cleanup runner tested with fixtures; no device attached |
 | Single-command static PWA conversion (2048) | 🟩 | Real pinned repository to stored package to functional offline Chromium run |
 | One-click end-to-end build (all supported routes) | 🟨 | Native and public UI integration pending |
 | Approved local artifact export | 🟩 | Component tests: denial, digest recheck, no overwrite |
 | Public authenticated downloads | ⬜ | Not exposed |
 
-Last recorded KRON branch Colab regression: **58/58 passed, 0 failed** (2026-12-16; code commit `364edbc`); separate real Chromium smoke test passed. Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
+Last recorded KRON branch Colab regression: **77/77 passed, 0 failed** (2026-12-16; code commit `22a6a55`); separate real Chromium smoke test passed. Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
 
 ### Product scope (18 functional requirements)
 
@@ -96,3 +97,16 @@ The read-only `/api/inspect` endpoint now returns `platform_routes`, based on re
 OpenStore does not claim authorship of projects it indexes or builds. Upstream developers retain their licenses and copyright. Community-built artifacts must be labeled unofficial and checked for redistribution obligations. See `docs/UPSTREAM.md`.
 
 No GitHub Actions workflows are included or required.
+
+## Android verification and build entrypoint
+
+On a dedicated disposable Docker host with an operator-provisioned SDK image and trusted host build-tools:
+
+```bash
+python -m repo2app.android_cli https://github.com/OWNER/REPO \\
+  --commit FULL_REVIEWED_SHA --image openstore-android-builder:local \\
+  --build-tools /path/to/android-sdk/build-tools/VERSION \\
+  --workdir ./private-builds --authorized
+````
+
+The CLI requires the reviewed SHA to match the inspected HEAD, runs a bounded isolated build, verifies one APK with AAPT2 and APKSigner, and stores it privately. Never expose this CLI directly to public users. A successful inspection does not approve distribution. See docs/ANDROID_ACCEPTANCE.md.

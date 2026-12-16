@@ -27,3 +27,7 @@ Do not confuse command planning or ZIP generation with runtime acceptance. Run o
 Code commit 364edbc: 58/58 regression tests passed in Colab. Separate opt-in browser smoke test (d0231a3) passed on Chromium 160.0.8195.19 for pinned 2048: page rendering, game state change after keyboard input, service worker control, offline reload and zero JavaScript page errors. Standalone PWA installation not tested. Reproduce with Playwright installed and PYTHONPATH=. python tests/browser_smoke_2048.py on a disposable host.
 
 Local artifact export now enforces digest-bound approval evidence, verifies copied bytes, refuses overwrites and rejects tampered artifacts. Three component tests passed. The approval evidence must come from trusted operators/validators; public authenticated downloads and actual distribution approval are not implemented. No native APK was generated or tested in this checkpoint. No GitHub Actions used.
+
+## Android checkpoint
+
+77/77 regression tests passed at 22a6a55. Real upstream NewPipe APK inspection passed and modified APK rejected. Android CLI, worker hardening and device smoke-test runner added; actual Docker build and device launch pending. See [Android acceptance](ANDROID_ACCEPTANCE.md).
