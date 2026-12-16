@@ -14,7 +14,7 @@ from pathlib import Path
 from ..core import RepoError
 from .contracts import BuildPlan, Command
 from .recovery import classify_failure
-from .source import relative_path, validate_source
+from .source import relative_path, require_clean_inputs, validate_source
 
 
 @dataclass(frozen=True)
@@ -146,6 +146,7 @@ def execute_plan(root, plan, repository, commit, license_id, worker, *, apk_insp
             raise RepoError('Use a clean checkout without preexisting web output directories')
     elif plan.kind != 'web' and any(any(root.glob(pattern)) for pattern in plan.artifact_globs):
         raise RepoError('Use a clean checkout without preexisting APK artifacts')
+    require_clean_inputs(root)
     report = {'framework': plan.framework, 'source': asdict(source), 'status': 'failed',
               'commands': [], 'recoveries': [], 'runtime_verified': False, 'runtime_status': 'unverified',
               'isolation': 'worker-attested' if worker.isolated else 'explicitly-reviewed-test-project',

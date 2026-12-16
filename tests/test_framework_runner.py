@@ -1,8 +1,6 @@
 import hashlib
-import os
 import subprocess
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
@@ -81,6 +79,13 @@ def test_external_distribution_evidence_required(source):
         execute_plan(root, p, URL, sha, 'MIT', Worker(lambda *a: CommandResult(0), reviewed_commit=sha, credential_free=True))
 
 
+def test_untracked_build_inputs_rejected(source):
+    root, sha = source
+    (root/'unreviewed.js').write_text('/* extra build input */')
+    with pytest.raises(RepoError, match='Untracked source inputs'):
+        execute_plan(root, native_plan(), URL, sha, 'MIT', Worker(lambda *a: CommandResult(0), reviewed_commit=sha, credential_free=True))
+
+
 def test_secrets_and_stale_artifact_rejected(source):
     root, sha = source
     w = Worker(lambda *a: CommandResult(0), reviewed_commit=sha, credential_free=True)
@@ -136,3 +141,8 @@ def test_recovery_classification(log, code, action):
 
 def test_unknown_framework(tmp_path):
     assert plan(tmp_path).status == 'unsupported'
+
+
+def test_malformed_yaml_is_structured(tmp_path):
+    (tmp_path/'pubspec.yaml').write_text('dependencies: [invalid')
+    assert plan(tmp_path).status == 'blocked'

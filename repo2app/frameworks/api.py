@@ -1,4 +1,5 @@
 """Read-only discovery entry point. Planning never executes repository scripts."""
+import yaml
 from .cross_platform import detect_cross, plan_cross
 from .native import detect_native, plan_native
 from .web import detect_web, plan_web
@@ -14,7 +15,7 @@ def detect(root):
 def plan(root, framework=None, **options):
     try:
         candidates = detect(root)
-    except (OSError, ValueError, TypeError) as exc:
+    except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:
         return BuildPlan(framework or 'unknown', 'unknown', status='blocked',
                          issues=(Issue('invalid-framework-source', str(exc)),))
     selected = framework or (candidates[0] if candidates else None)

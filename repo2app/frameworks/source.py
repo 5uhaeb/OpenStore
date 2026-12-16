@@ -60,6 +60,12 @@ def _license_matches(identifier, content):
     return False
 
 
+def require_clean_inputs(root):
+    """Reject extra untracked build inputs; generated ignored caches are worker-owned."""
+    if _git(root, 'ls-files', '--others', '--exclude-standard', '-z').strip(b'\x00'):
+        raise RepoError('Untracked source inputs require a clean worker checkout and another review')
+
+
 @dataclass(frozen=True)
 class SourceReview:
     repository: str
