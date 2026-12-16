@@ -33,3 +33,12 @@ class APKTests(unittest.TestCase):
             with patch("repo2app.apk_inspect._run",side_effect=[BADGING,SIG]):
                 r=inspect_apk(p,d)
             self.assertTrue(r["structurally_valid"]);self.assertIn("install",r["not_verified"])
+
+
+class ModernBadgingTests(unittest.TestCase):
+    def test_api35_badging(self):
+        from repo2app.apk_inspect import parse_badging
+        r=parse_badging("minSdkVersion:'23'\ntargetSdkVersion:'35'\napplication: label='OpenStore Smoke' icon=''\n")
+        self.assertEqual(r['min_sdk'],'23')
+        self.assertEqual(r['target_sdk'],'35')
+        self.assertEqual(r['label'],'OpenStore Smoke')

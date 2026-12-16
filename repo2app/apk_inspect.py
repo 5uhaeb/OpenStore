@@ -17,7 +17,7 @@ def parse_badging(text):
     out={"permissions":sorted(set(re.findall(r"^uses-permission(?:-sdk-\d+)?: name='([^']*)'",text,re.M))),"launchable_activity":None}
     m=re.search(r"^package: name='([^']*)' versionCode='([^']*)' versionName='([^']*)'",text,re.M)
     if m: out.update(package=m.group(1),version_code=m.group(2),version_name=m.group(3))
-    for key,pat in (("min_sdk",r"^sdkVersion:'([^']+)'"),("target_sdk",r"^targetSdkVersion:'([^']+)'"),("label",r"^application-label:'([^']*)'"),("launchable_activity",r"^launchable-activity: name='([^']*)'")):
+    for key,pat in (("min_sdk",r"^(?:sdkVersion|minSdkVersion):'([^']+)'"),("target_sdk",r"^targetSdkVersion:'([^']+)'"),("label",r"^(?:application-label:|application: label=)'([^']*)'"),("launchable_activity",r"^launchable-activity: name='([^']*)'")):
         m=re.search(pat,text,re.M);out[key]=m.group(1) if m else None
     return out
 
