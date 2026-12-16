@@ -21,7 +21,11 @@ def build_android(record, workdir, build_tools, image, module=None, authorized=F
     try:
         with tempfile.TemporaryDirectory(prefix="android-",dir=root) as tmp:
             dest=Path(tmp)
-            build=builder(record,str(dest),image,module,consent=True)
+            if builder is build_in_container:
+                build=builder(record,str(dest),image,module,consent=True,
+                              cancelled=lambda:jobs.get(job)["state"]!="running")
+            else:
+                build=builder(record,str(dest),image,module,consent=True)
             if build.get("status")!="built-unverified" or build.get("exit_code")!=0:
                 raise ValueError("Android compilation failed")
             names=build.get("apk_files",[])
