@@ -61,6 +61,11 @@ def detect_requirements(source):
     m = re.search(r"compileSdk(?:Version)?\s*[=\s]\s*\(?(\d+)", blob)
     if m:
         sdk = int(m.group(1))
+    if sdk is None and re.search(r"compileSdk(?:Version)?\s*=\s*libs\.versions\.compileSdk\b", blob):
+        catalog = _read(root / "gradle/libs.versions.toml")
+        m = re.search(r'(?m)^\s*compileSdk\s*=\s*["\']?(\d+)["\']?\s*(?:#.*)?$', catalog)
+        if m:
+            sdk = int(m.group(1))
     tc = None
     for pat in (r"jvmToolchain\s*\(\s*(\d+)\s*\)", r"JavaLanguageVersion\.of\(\s*(\d+)\s*\)",
                 r"JavaVersion\.VERSION_(\d+)(?:_\d+)?\b"):

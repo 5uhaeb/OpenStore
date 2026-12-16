@@ -22,6 +22,10 @@ git remote add origin "https://github.com/$1.git"
 git fetch --depth 1 origin "$2"
 git checkout --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$2"
+test -f /opt/openstore/container_preflight.py
+JAVA_HOME="$(python3 /opt/openstore/container_preflight.py /workspace/source "$ANDROID_HOME")"
+export JAVA_HOME
+export PATH="$JAVA_HOME/bin:$PATH"
 chmod +x ./gradlew
 ./gradlew --no-daemon --stacktrace "$3"
 test -d "$4/build/outputs/apk"
