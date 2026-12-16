@@ -24,9 +24,9 @@ def npm_inventory(root):
             out.append({"name":name,"version":version,"unresolved":False})
     return out
 
-def scan_osv(root, timeout=180):
+def scan_osv(root, timeout=180, scanner_path=None):
     root=Path(root).resolve()
-    scanner=shutil.which("osv-scanner")
+    scanner=str(Path(scanner_path).resolve()) if scanner_path else shutil.which("osv-scanner")
     if not scanner: return {"status":"unavailable","approved":False}
     try:
         r=subprocess.run([scanner,"scan","source","--recursive","--format","json",str(root)],capture_output=True,text=True,timeout=timeout)
@@ -35,4 +35,10 @@ def scan_osv(root, timeout=180):
         return {"status":"failed","approved":False}
     if r.returncode not in (0,1) or not isinstance(data,dict) or not isinstance(data.get("results"),list):
         return {"status":"failed","approved":False}
-    return {"status":"reported","exit_code":r.returncode,"report":data,"approved":False}
+    try:
+        packages=[p for result in data["results"] for p in result.get("packages",[])]
+        ids=sorted({v["id"] for p in packages for v in p.get("vulnerabilities",[]) if isinstance(v.get("id"),str)})
+    except (TypeError,AttributeError,KeyError):
+        return {"status":"failed","approved":False}
+    return {"status":"reported","exit_code":r.returncode,"vulnerability_ids":ids,
+            "findings_present":bool(ids) or r.returncode==1,"report":data,"approved":False}
