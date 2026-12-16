@@ -23,8 +23,8 @@ def toolchain_fingerprint(platform,r8,tools):
         if not executable: raise ValueError("Missing Java tool")
         paths.append(Path(executable))
     # Ubuntu APKSigner is a launcher script, so also hash its implementation.
-    signer=Path("/usr/share/java/apksigner.jar")
-    if signer.is_file(): paths.append(signer)
+    for signer in (Path("/usr/share/java/apksigner.jar"),Path(tools)/"lib/apksigner.jar"):
+        if signer.is_file(): paths.append(signer)
     versions={}
     for name in ("java","javac"):
         p=subprocess.run([name,"-version"],capture_output=True,text=True,timeout=15,check=True)

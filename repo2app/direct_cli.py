@@ -11,7 +11,7 @@ from .direct_android import build_java
 from .web_android import build_web
 from .build_cache import cache_key,toolchain_fingerprint,read_cached,write_cached
 
-def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authorized=False,package=None,name=None,no_cache=False):
+def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authorized=False,package=None,name=None,no_cache=False,web_root=".",target_sdk=28):
     if not authorized: raise ValueError("Explicit source and redistribution review required")
     owner,repo=parse_repo_url(repository)
     if not HEX_SHA.fullmatch(commit) or license_id not in REDISTRIBUTABLE: raise ValueError("Reviewed commit and license required")
@@ -21,7 +21,7 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
     lease=jobs.claim_specific(job,"direct-android",ttl=1800)
     try:
         spec={"repository":repository,"commit":commit,"license":license_id,"route":route,
-              "package":package,"name":name,"toolchain":toolchain_fingerprint(platform,r8,tools)}
+              "package":package,"name":name,"web_root":web_root,"target_sdk":target_sdk,"toolchain":toolchain_fingerprint(platform,r8,tools)}
         key=cache_key(spec)
         cached=None if no_cache else read_cached(root/"cache",key,root/"artifacts",tools,spec,root/"dev-keys")
         if cached:
@@ -40,7 +40,7 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
             if any(x.startswith("160000 ") for x in git("-C",str(src),"ls-files","--stage").splitlines()): raise ValueError("Submodules require review")
             output=p/"app.apk"
             args=(src,output,platform,r8,tools,repository,commit,license_id)
-            result=build_java(*args,True,key_root=root/"dev-keys") if route=="android-java" else build_web(*args,package,name,True,key_root=root/"dev-keys")
+            result=build_java(*args,True,key_root=root/"dev-keys") if route=="android-java" else build_web(*args,package,name,True,key_root=root/"dev-keys",web_root=web_root,target_sdk=target_sdk)
             artifact=handoff(jobs,lease,output,"apk",root/"artifacts",inspection=result)
         from .dev_keys import identity
         from .apk_inspect import sha256_file
@@ -63,6 +63,7 @@ def main():
     p.add_argument("--workdir",required=True);p.add_argument("--platform",required=True);p.add_argument("--r8",required=True)
     p.add_argument("--tools",required=True);p.add_argument("--package");p.add_argument("--name");p.add_argument("--authorized",action="store_true")
     p.add_argument("--no-cache",action="store_true")
+    p.add_argument("--web-root",default=".");p.add_argument("--target-sdk",type=int,default=28)
     a=p.parse_args()
-    print(json.dumps(convert(a.repository,a.commit,a.license,a.route,a.workdir,a.platform,a.r8,a.tools,a.authorized,a.package,a.name,a.no_cache),indent=2))
+    print(json.dumps(convert(a.repository,a.commit,a.license,a.route,a.workdir,a.platform,a.r8,a.tools,a.authorized,a.package,a.name,a.no_cache,a.web_root,a.target_sdk),indent=2))
 if __name__=="__main__":main()
