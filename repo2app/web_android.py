@@ -10,8 +10,15 @@ from .direct_android import _build, _copy_tree, PACKAGE
 
 JAVA=r'''package APP_PACKAGE;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.os.Bundle;
+import android.os.Build;
 import android.net.Uri;
+import android.view.View;
+import android.view.Gravity;
+import android.widget.*;
 import android.webkit.*;
 import java.io.*;
 import java.net.URLConnection;
@@ -19,8 +26,30 @@ import java.net.URLConnection;
 public class MainActivity extends Activity {
     private static final String HOST="appassets.androidplatform.net";
     private WebView web;
+    private boolean linkPrompt;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xffffffff);
+        APPLY_INSETS
+        LinearLayout toolbar=new LinearLayout(this);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setBackgroundColor(0xfff4f4f5);
+        int pad=(int)(12*getResources().getDisplayMetrics().density);
+        toolbar.setPadding(pad,0,pad,0);
+        Button back=new Button(this);
+        back.setText("Back");
+        back.setContentDescription("Go back");
+        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { onBackPressed(); }});
+        toolbar.addView(back,new LinearLayout.LayoutParams(-2,-2));
+        TextView title=new TextView(this);
+        title.setText(getTitle());
+        title.setTextColor(0xff202124);
+        title.setTextSize(18);
+        title.setPadding(pad,0,0,0);
+        toolbar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
         web=new WebView(this);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -34,7 +63,13 @@ public class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view,String url) {
-                return !allowed(Uri.parse(url));
+                return navigate(Uri.parse(url),true);
+            }
+            // API 24+ callback; no Override annotation for API 23 compilation.
+            public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request) {
+                Uri uri=request.getUrl();
+                if (!request.isForMainFrame()) return !allowed(uri);
+                return navigate(uri,request.hasGesture());
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri=request.getUrl();
@@ -42,33 +77,81 @@ public class MainActivity extends Activity {
                 String path=uri.getPath();
                 if (path==null || !path.startsWith("/www/")) return denied();
                 String file=path.substring(5);
-                if (file.isEmpty()) file="index.html";
+                if (file.isEmpty() || file.endsWith("/")) file+="index.html";
                 for(String part:file.split("/",-1)) {
                     if(part.isEmpty() || part.equals(".") || part.equals("..") || part.contains("\\")) return denied();
                 }
                 try {
                     String mime=URLConnection.guessContentTypeFromName(file);
-                    if(file.endsWith(".js")) mime="application/javascript";
+                    if(file.endsWith(".js") || file.endsWith(".mjs")) mime="application/javascript";
                     if(file.endsWith(".css")) mime="text/css";
                     if(file.endsWith(".woff")) mime="font/woff";
                     if(file.endsWith(".woff2")) mime="font/woff2";
                     if(file.endsWith(".wasm")) mime="application/wasm";
                     if(file.endsWith(".svg")) mime="image/svg+xml";
+                    if(file.endsWith(".json") || file.endsWith(".webmanifest")) mime="application/json";
                     if(mime==null) mime="application/octet-stream";
-                    return new WebResourceResponse(mime,mime.startsWith("text/")||mime.contains("javascript")?"UTF-8":null,getAssets().open("www/"+file));
+                    return new WebResourceResponse(mime,mime.startsWith("text/")||mime.contains("javascript")||mime.contains("json")?"UTF-8":null,getAssets().open("www/"+file));
                 } catch(IOException e) { return denied(); }
             }
         });
-        setContentView(web);
-        web.loadUrl("https://"+HOST+"/www/index.html");
+        root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        setContentView(root);
+        root.requestApplyInsets();
+        if (state==null || web.restoreState(state)==null)
+            web.loadUrl("https://"+HOST+"/www/ENTRY_PAGE");
+    }
+    @Override public void onBackPressed() {
+        if (web!=null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if(web!=null) web.saveState(state);
+    }
+    private boolean navigate(Uri u,boolean gesture) {
+        if(allowed(u)) return false;
+        String scheme=u.getScheme();
+        if(gesture && ("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme))
+            && u.getHost()!=null && !HOST.equalsIgnoreCase(u.getHost())
+            && u.getUserInfo()==null && u.toString().length()<=2048 && !linkPrompt) {
+            linkPrompt=true;
+            AlertDialog dialog=new AlertDialog.Builder(this)
+                .setTitle("Open external link?")
+                .setMessage(u.toString())
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Open browser",new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d,int w) {
+                    Intent intent=new Intent(Intent.ACTION_VIEW,u);
+                    intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                    try {startActivity(intent);}
+                    catch(ActivityNotFoundException e){Toast.makeText(MainActivity.this,"No browser available",Toast.LENGTH_SHORT).show();}
+                }}).create();
+            dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface d) { linkPrompt=false; }});
+            dialog.show();
+        }
+        return true;
     }
     private boolean allowed(Uri u) {
-        return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPort()==-1 && u.getUserInfo()==null;
+        return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPort()==-1
+            && u.getUserInfo()==null && u.getPath()!=null && u.getPath().startsWith("/www/");
     }
     private WebResourceResponse denied() {
         return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.<String,String>emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
 }'''
+MODERN_INSETS=r'''if(Build.VERSION.SDK_INT>=30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets insets) {
+                android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    |android.view.WindowInsets.Type.displayCutout()|android.view.WindowInsets.Type.ime());
+                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            }});
+            android.view.WindowInsetsController controller=getWindow().getInsetsController();
+            if(controller!=null) controller.setSystemBarsAppearance(
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        }'''
 EXT={".html",".htm",".js",".mjs",".css",".json",".png",".jpg",".jpeg",".gif",".svg",".webp",".ico",".woff",".woff2",".ttf",".otf",".eot",".txt",".webmanifest",".wasm",".mp3",".ogg",".wav",".m4a",".aac",".mp4",".webm",".xml"}
 def resolve_web_root(source, web_root="."):
     source=Path(source).resolve()
@@ -86,19 +169,31 @@ def resolve_web_root(source, web_root="."):
             raise ValueError("Web root must be a real source directory")
     return selected
 
-def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None,web_root=".",target_sdk=28):
+def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None,web_root=".",target_sdk=28,entry_page="index.html",version_code=1):
     if not authorized: raise ValueError("Explicit reviewed-source authorization required")
     if not PACKAGE.fullmatch(package) or not name or len(name)>100: raise ValueError("Invalid application identity")
     if type(target_sdk) is not int or not 23<=target_sdk<=35:
         raise ValueError("Supported target SDK range is 23..35")
     platform_name=Path(platform_jar).parent.name
     match=re.fullmatch(r"android-(\d+)",platform_name)
-    if match and target_sdk>int(match.group(1)) and target_sdk!=28:
+    compile_sdk=int(match.group(1)) if match else 0
+    if match and target_sdk>compile_sdk and target_sdk!=28:
         raise ValueError("Target SDK exceeds installed platform")
+    if target_sdk>=30 and compile_sdk<30:
+        raise ValueError("Modern wrapper requires an identified API 30+ compile platform")
+    if type(version_code) is not int or not 1<=version_code<=2100000000:
+        raise ValueError("Invalid version code")
+    if not isinstance(entry_page,str) or len(entry_page)>512 or not entry_page.endswith((".html",".htm")) or any(not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*",x) for x in entry_page.split("/")):
+        raise ValueError("Invalid entry page")
     repo_root=Path(source).resolve()
     source=resolve_web_root(repo_root,web_root)
-    if not (source/"index.html").is_file() or (source/"index.html").is_symlink():
-        raise ValueError("Browser-ready static index.html required")
+    selected=source
+    for part in entry_page.split("/"):
+        selected=selected/part
+        if selected.is_symlink():
+            raise ValueError("Entry page symlink forbidden")
+    if not selected.is_file():
+        raise ValueError("Browser-ready static entry page required")
     with tempfile.TemporaryDirectory(prefix="openstore-web-apk-") as t:
         project=Path(t)
         _copy_tree(source,project/"assets"/"www",EXT)
@@ -109,10 +204,13 @@ def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_
                 if candidate.is_file() and not candidate.is_symlink():
                     shutil.copyfile(candidate,project/"LICENSE");break
             if (project/"LICENSE").is_file():break
+        if not (project/"assets"/"www"/entry_page).is_file():
+            raise ValueError("Entry page not included in bundle")
+        back_attr=' android:enableOnBackInvokedCallback="false"' if compile_sdk>=33 else ''
         (project/"AndroidManifest.xml").write_text(
-            '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="1" android:versionName="1.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="'+str(target_sdk)+'"/><application android:label="'+escape(name, {'"':'&quot;'})+'" android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
+            '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="'+str(version_code)+'" android:versionName="'+str(version_code)+'.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="'+str(target_sdk)+'"/><application android:label="'+escape(name, {'"':'&quot;'})+'" android:theme="@android:style/Theme.Material.Light.NoActionBar"'+back_attr+' android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
         java=project/"src"/Path(*package.split("."))/"MainActivity.java"
-        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("APP_PACKAGE",package))
+        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 else ""))
         result=_build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)
         if not result.get("launchable_activity"): raise ValueError("Missing launchable activity")
         return result
