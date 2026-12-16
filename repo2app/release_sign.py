@@ -32,8 +32,14 @@ def sign_candidate(apk,output,tools,keystore,alias,store_password_file,key_passw
         if sha256_file(src)!=expected_input_sha256:raise ValueError("Input APK digest mismatch")
         before=inspect_apk(src,tools)
         if not before["structurally_valid"]:raise ValueError("Invalid input APK")
+        # APKSigner consumes password-file lines sequentially for the same path.
+        # Separate private copies support identical store and key passwords safely.
+        store_pw=p/"store.pass";key_pw=p/"key.pass"
+        for original,dest_pw in ((sp,store_pw),(kp,key_pw)):
+            fd=os.open(dest_pw,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            with os.fdopen(fd,"wb") as out,original.open("rb") as inp:shutil.copyfileobj(inp,out)
         r=subprocess.run([str(tools/"apksigner"),"sign","--ks",str(ks),"--ks-key-alias",alias,
-            "--ks-pass","file:"+str(sp),"--key-pass","file:"+str(kp),"--out",str(dest),str(src)],
+            "--ks-pass","file:"+str(store_pw),"--key-pass","file:"+str(key_pw),"--out",str(dest),str(src)],
             capture_output=True,text=True,timeout=120)
         if r.returncode:raise ValueError("Candidate signing failed")
         after=inspect_apk(dest,tools)
