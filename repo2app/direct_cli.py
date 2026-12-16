@@ -11,7 +11,7 @@ from .direct_android import build_java
 from .web_android import build_web
 from .build_cache import cache_key,toolchain_fingerprint,read_cached,write_cached
 
-def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authorized=False,package=None,name=None):
+def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authorized=False,package=None,name=None,no_cache=False):
     if not authorized: raise ValueError("Explicit source and redistribution review required")
     owner,repo=parse_repo_url(repository)
     if not HEX_SHA.fullmatch(commit) or license_id not in REDISTRIBUTABLE: raise ValueError("Reviewed commit and license required")
@@ -23,17 +23,12 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
         spec={"repository":repository,"commit":commit,"license":license_id,"route":route,
               "package":package,"name":name,"toolchain":toolchain_fingerprint(platform,r8,tools)}
         key=cache_key(spec)
-        cached=read_cached(root/"cache",key,root/"artifacts",tools,spec)
+        cached=None if no_cache else read_cached(root/"cache",key,root/"artifacts",tools,spec,root/"dev-keys")
         if cached:
             path,report=cached
-            from .dev_keys import identity
-            from .apk_inspect import sha256_file
-            signing_key=root/"dev-keys"/(identity(repository,report["package"])+".p12")
-            key_record=root/"cache"/(key+".key")
-            if signing_key.is_file() and not signing_key.is_symlink() and key_record.is_file() and key_record.read_text()==sha256_file(signing_key):
-                report.update(repository=repository,commit=commit,license=license_id,official=False,distribution_approved=False)
-                artifact=handoff(jobs,lease,path,"apk",root/"artifacts",inspection=report)
-                return {"job":job,"artifact":artifact,"cache_hit":True}
+            report.update(repository=repository,commit=commit,license=license_id,official=False,distribution_approved=False)
+            artifact=handoff(jobs,lease,path,"apk",root/"artifacts",inspection=report)
+            return {"job":job,"artifact":artifact,"cache_hit":True}
         with tempfile.TemporaryDirectory(prefix="source-",dir=root) as t:
             p=Path(t);src=p/"src"
             def git(*args):
@@ -50,9 +45,12 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
         from .dev_keys import identity
         from .apk_inspect import sha256_file
         signing_key=root/"dev-keys"/(identity(repository,result["package"])+".p12")
-        write_cached(root/"cache",key,spec,artifact["sha256"])
-        (root/"cache"/(key+".key")).write_text(sha256_file(signing_key))
-        return {"job":job,"artifact":artifact,"cache_hit":False}
+        cache_warning=None
+        try:
+            write_cached(root/"cache",key,spec,artifact["sha256"],sha256_file(signing_key))
+        except OSError:
+            cache_warning="Artifact stored successfully; cache metadata could not be saved"
+        return {"job":job,"artifact":artifact,"cache_hit":False,"cache_warning":cache_warning}
     except Exception as exc:
         try:jobs.fail(job,lease["token"],type(exc).__name__)
         except JobConflict:pass
@@ -64,6 +62,7 @@ def main():
     p.add_argument("--route",choices=["android-java","android-web"],required=True)
     p.add_argument("--workdir",required=True);p.add_argument("--platform",required=True);p.add_argument("--r8",required=True)
     p.add_argument("--tools",required=True);p.add_argument("--package");p.add_argument("--name");p.add_argument("--authorized",action="store_true")
+    p.add_argument("--no-cache",action="store_true")
     a=p.parse_args()
-    print(json.dumps(convert(a.repository,a.commit,a.license,a.route,a.workdir,a.platform,a.r8,a.tools,a.authorized,a.package,a.name),indent=2))
+    print(json.dumps(convert(a.repository,a.commit,a.license,a.route,a.workdir,a.platform,a.r8,a.tools,a.authorized,a.package,a.name,a.no_cache),indent=2))
 if __name__=="__main__":main()

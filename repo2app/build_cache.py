@@ -34,7 +34,7 @@ def toolchain_fingerprint(platform,r8,tools):
     return {"files":{str(p.resolve()):sha256_file(p) for p in paths},
             "versions":versions,"engine":{p.name:sha256_file(p) for p in sorted(code.glob("*.py"))}}
 
-def read_cached(root, key, storage, tools, expected):
+def read_cached(root, key, storage, tools, expected, signing_root=None):
     if not HEX.fullmatch(key): raise ValueError("Invalid cache key")
     p=Path(root)/(key+".json")
     try:
@@ -46,14 +46,19 @@ def read_cached(root, key, storage, tools, expected):
         path=Path(storage)/digest
         report=inspect_apk(path,tools)
         if not report["structurally_valid"] or not report["signature"]["debug_cert"]:return None
+        if signing_root is not None:
+            from .dev_keys import identity
+            signing_key=Path(signing_root)/(identity(expected["repository"],report["package"])+".p12")
+            if signing_key.is_symlink() or not signing_key.is_file() or record.get("key_sha256")!=sha256_file(signing_key):
+                return None
         return path,report
     except (OSError,ValueError,KeyError,TypeError):return None
 
-def write_cached(root,key,spec,digest):
+def write_cached(root,key,spec,digest,key_sha256=None):
     if not HEX.fullmatch(key) or not HEX.fullmatch(digest):raise ValueError("Invalid digest")
     root=Path(root);root.mkdir(mode=0o700,parents=True,exist_ok=True)
     fd,tmp=tempfile.mkstemp(dir=root,prefix=".cache-")
     try:
-        with os.fdopen(fd,"w") as f:json.dump({"spec":spec,"sha256":digest},f,sort_keys=True)
+        with os.fdopen(fd,"w") as f:json.dump({"spec":spec,"sha256":digest,"key_sha256":key_sha256},f,sort_keys=True)
         os.replace(tmp,root/(key+".json"))
     finally:Path(tmp).unlink(missing_ok=True)
