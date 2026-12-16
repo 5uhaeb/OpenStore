@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
     }
 }'''
 EXT={".html",".htm",".js",".mjs",".css",".json",".png",".jpg",".jpeg",".gif",".svg",".webp",".ico",".woff",".woff2",".ttf",".otf",".eot",".txt",".webmanifest",".wasm"}
-def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False):
+def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None):
     if not authorized: raise ValueError("Explicit reviewed-source authorization required")
     if not PACKAGE.fullmatch(package) or not name or len(name)>100: raise ValueError("Invalid application identity")
     source=Path(source).resolve()
@@ -85,6 +85,6 @@ def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_
             '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="1" android:versionName="1.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="28"/><application android:label="'+escape(name, {'"':'&quot;'})+'" android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
         java=project/"src"/Path(*package.split("."))/"MainActivity.java"
         java.parent.mkdir(parents=True);java.write_text(JAVA.replace("APP_PACKAGE",package))
-        result=_build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id)
+        result=_build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)
         if not result.get("launchable_activity"): raise ValueError("Missing launchable activity")
         return result

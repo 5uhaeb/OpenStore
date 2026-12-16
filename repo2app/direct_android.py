@@ -2,7 +2,7 @@
 
 Uses AAPT2, javac, D8, zipalign and APKSigner without executing repository
 build scripts. It is not a replacement for Gradle/AGP or modern SDKs.
-Development keys are ephemeral; output is never approved for distribution.
+Development keys can be project-scoped; output is never approved for distribution.
 """
 import hashlib
 import pathlib
@@ -41,7 +41,7 @@ def _copy_tree(source,dest,suffixes=None):
         q=dest/rel;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
     return count
 
-def _build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id):
+def _build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root=None):
     parse_repo_url(source_url)
     if not HEX_SHA.fullmatch(commit) or license_id not in REDISTRIBUTABLE:
         raise ValueError("Reviewed commit and license required")
@@ -79,7 +79,11 @@ def _build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id
         if (project/"LICENSE").is_file(): z.write(project/"LICENSE","assets/upstream-LICENSE.txt")
     _run(tools/"zipalign","-f","4",raw,aligned)
     key=project/"dev.p12"
-    _run("keytool","-genkeypair","-keystore",key,"-storetype","PKCS12","-storepass","android","-keypass","android","-alias","androiddebugkey","-keyalg","RSA","-keysize","2048","-validity","365","-dname","CN=Android Debug,O=OpenStore,C=US")
+    if key_root is not None:
+        from .dev_keys import development_key
+        key=development_key(key_root,source_url,package)
+    else:
+        _run("keytool","-genkeypair","-keystore",key,"-storetype","PKCS12","-storepass","android","-keypass","android","-alias","androiddebugkey","-keyalg","RSA","-keysize","2048","-validity","365","-dname","CN=Android Debug,O=OpenStore,C=US")
     signed=project/"signed.apk"
     _run(tools/"apksigner","sign","--ks",key,"--ks-pass","pass:android","--key-pass","pass:android","--out",signed,aligned)
     info=inspect_apk(signed,tools)
@@ -89,7 +93,7 @@ def _build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id
     return {**info,"repository":source_url,"commit":commit,"license":license_id,
             "official":False,"distribution_approved":False}
 
-def build_java(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,authorized=False):
+def build_java(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,authorized=False,key_root=None):
     if not authorized: raise ValueError("Explicit reviewed-source authorization required")
     source=pathlib.Path(source).resolve()
     if not (source/"AndroidManifest.xml").is_file() or not (source/"src").is_dir():
@@ -102,4 +106,4 @@ def build_java(source,output,platform_jar,r8_jar,tools,source_url,commit,license
         for name in ("res","assets"):
             if (source/name).is_dir(): _copy_tree(source/name,project/name)
         if (source/"LICENSE").is_file(): shutil.copyfile(source/"LICENSE",project/"LICENSE")
-        return _build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id)
+        return _build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)

@@ -9,6 +9,7 @@ from .jobs import JobStore,JobConflict
 from .orchestrator import handoff
 from .direct_android import build_java
 from .web_android import build_web
+from .build_cache import cache_key,toolchain_fingerprint,read_cached,write_cached
 
 def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authorized=False,package=None,name=None):
     if not authorized: raise ValueError("Explicit source and redistribution review required")
@@ -19,6 +20,19 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
     jobs=JobStore(root/"jobs.db");job=jobs.submit(repository,commit,route,1)
     lease=jobs.claim_specific(job,"direct-android",ttl=1800)
     try:
+        spec={"repository":repository,"commit":commit,"license":license_id,"route":route,
+              "package":package,"name":name,"toolchain":toolchain_fingerprint(platform,r8,tools)}
+        key=cache_key(spec)
+        cached=read_cached(root/"cache",key,root/"artifacts",tools,spec)
+        if cached:
+            path,report=cached
+            from .dev_keys import identity
+            from .apk_inspect import sha256_file
+            signing_key=root/"dev-keys"/(identity(repository,report["package"])+".p12")
+            key_record=root/"cache"/(key+".key")
+            if signing_key.is_file() and not signing_key.is_symlink() and key_record.is_file() and key_record.read_text()==sha256_file(signing_key):
+                artifact=handoff(jobs,lease,path,"apk",root/"artifacts",inspection=report)
+                return {"job":job,"artifact":artifact,"cache_hit":True}
         with tempfile.TemporaryDirectory(prefix="source-",dir=root) as t:
             p=Path(t);src=p/"src"
             def git(*args):
@@ -30,9 +44,14 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
             if any(x.startswith("160000 ") for x in git("-C",str(src),"ls-files","--stage").splitlines()): raise ValueError("Submodules require review")
             output=p/"app.apk"
             args=(src,output,platform,r8,tools,repository,commit,license_id)
-            result=build_java(*args,True) if route=="android-java" else build_web(*args,package,name,True)
+            result=build_java(*args,True,key_root=root/"dev-keys") if route=="android-java" else build_web(*args,package,name,True,key_root=root/"dev-keys")
             artifact=handoff(jobs,lease,output,"apk",root/"artifacts",inspection=result)
-        return {"job":job,"artifact":artifact}
+        from .dev_keys import identity
+        from .apk_inspect import sha256_file
+        signing_key=root/"dev-keys"/(identity(repository,result["package"])+".p12")
+        write_cached(root/"cache",key,spec,artifact["sha256"])
+        (root/"cache"/(key+".key")).write_text(sha256_file(signing_key))
+        return {"job":job,"artifact":artifact,"cache_hit":False}
     except Exception as exc:
         try:jobs.fail(job,lease["token"],type(exc).__name__)
         except JobConflict:pass
