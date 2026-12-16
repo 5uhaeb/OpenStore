@@ -1,6 +1,57 @@
 # OpenStore · Repo2App Alpha
 
-An open-source-first Android marketplace prototype: discover GitHub apps, inspect their provenance, and request a **sandboxed, source-pinned Android build** when no APK exists. Unlike an APK-wrapper, Repo2App only compiles repositories which already contain an Android build project. It does **not** automatically port desktop/web code to native Android.
+An open-source-first Android marketplace prototype: discover GitHub apps, inspect their provenance, and request a **sandboxed, source-pinned Android build** when no APK exists. Repo2App currently packages browser-ready static sites and plans native Android builds; native compilation remains unverified. It does **not** automatically port desktop/web code to native Android.
+
+## Scope and progress
+
+🟩 Verified at stated test level · 🟨 Partial / unverified · ⬜ Not implemented
+
+### Repo2App engine (current focus)
+
+| Scope | Status | Evidence / remaining work |
+|---|---|---|
+| Repository URL validation | 🟩 | Unit tests |
+| Repository metadata and release inspection | 🟨 | Fixtures pass; live API rate limit |
+| Framework detection and platform routing | 🟩 | Unit tests |
+| Static web package generation | 🟩 | MDN Cycle Tracker and 2048 ZIP artifacts in Colab |
+| Source attribution and package hashes | 🟩 | Static package tests |
+| Build log diagnosis | 🟨 | MIT AndroidForge adapter added; test pending |
+| Browser install and offline runtime | ⬜ | Device/browser tests required |
+| Android native source to APK | 🟨 | Worker exists; SDK and Docker unavailable in current Colab |
+| Capacitor web to native | ⬜ | Framework selected, adapter pending |
+| Tauri desktop/mobile builds | ⬜ | Framework selected, adapter pending |
+| Flutter / Expo / React Native | ⬜ | Detection only |
+| Apple artifact generation | ⬜ | macOS/Xcode host required |
+| Build isolation and queue | 🟨 | Experimental Docker worker; production isolation pending |
+| Signing, APK security and verification | ⬜ | Pending |
+| One-click end-to-end build | ⬜ | Pending |
+
+Last recorded Colab regression: 19/19 passed before diagnostics integration. See [upstream audit](docs/RESOURCE_AUDIT.md).
+
+### Product scope (18 functional requirements)
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-01 | Discover open-source apps | 🟨 |
+| FR-02 | Search commercial alternatives | 🟨 |
+| FR-03 | Download and install | 🟨 |
+| FR-04 | Select individual features | ⬜ |
+| FR-05 | Schedule removal | ⬜ |
+| FR-06 | Two removal notifications | ⬜ |
+| FR-07 | Repo2App conversion | 🟨 |
+| FR-08 | Developer attribution | 🟨 |
+| FR-09 | Owner claims | ⬜ |
+| FR-10 | Automatic release detection | 🟨 |
+| FR-11 | Security scanning | ⬜ |
+| FR-12 | Download size and storage | 🟨 |
+| FR-13 | License verification | 🟨 |
+| FR-14 | Registration-free installation | 🟨 |
+| FR-15 | Updates and rollback | ⬜ |
+| FR-16 | GitHub publishing | 🟨 |
+| FR-17 | Permission display | ⬜ |
+| FR-18 | Compare alternatives | ⬜ |
+
+No full product requirement has passed end-to-end acceptance. Repo2App is the only active development scope.
 
 ## Start locally
 
@@ -33,7 +84,7 @@ The read-only `/api/inspect` endpoint now returns `platform_routes`, based on re
 
 - **Works:** GitHub repository URL validation, metadata + license checks, tree-based Android build detection, multi-platform routing, prebuilt APK release listing, public GitHub search, responsive marketplace UI, deterministic build plans, safety-gated isolated worker, offline unit tests.
 - **Not complete:** arbitrary code-to-Android porting, automatic building through the public UI, artifact signing, malware analysis, developer account verification, user-selected module APK generation, native Android store client, unattended removal.
-- **Android temp removal:** requires the device user's confirmation on ordinary Android. See `android-client/`.
+- **Android temp removal:** requires the device user's confirmation on ordinary Android.
 
 OpenStore does not claim authorship of projects it indexes or builds. Upstream developers retain their licenses and copyright. Community-built artifacts must be labeled unofficial and checked for redistribution obligations. See `docs/UPSTREAM.md`.
 
