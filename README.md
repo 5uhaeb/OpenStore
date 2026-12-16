@@ -18,15 +18,18 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Build log diagnosis | 🟩 | MIT AndroidForge adapter; missing-SDK and missing-log tests pass |
 | Browser install and offline runtime | ⬜ | Device/browser tests required |
 | Android native source to APK | 🟨 | Worker exists; SDK and Docker unavailable in current Colab |
-| Capacitor web to native | ⬜ | Framework selected, adapter pending |
-| Tauri desktop/mobile builds | ⬜ | Framework selected, adapter pending |
-| Flutter / Expo / React Native | ⬜ | Detection only |
-| Apple artifact generation | ⬜ | macOS/Xcode host required |
-| Build isolation and queue | 🟨 | Experimental Docker worker; production isolation pending |
+| Capacitor web to native | 🟨 | Configured-project command planner; actual build pending |
+| Tauri desktop/mobile builds | 🟨 | Linux desktop command planner; actual builds pending |
+| Flutter / Expo / React Native | 🟨 | Configured Android command planners; actual builds pending |
+| Apple artifact generation | 🟨 | Xcode simulator/macOS build plans tested; actual macOS host required |
+| Build isolation and queue | 🟨 | SQLite queue, retry, lease fencing and artifact handoff tested; production isolation pending |
 | Signing, APK security and verification | ⬜ | Pending |
-| One-click end-to-end build | ⬜ | Pending |
+| Bubblewrap | 🟨 | TWA command planning; compilation pending |
+| Dependency scanning | 🟨 | npm lockfile inventory and optional OSV interface; live scanning pending |
+| Android device testing | 🟨 | ADB command planning; actual device tests pending |
+| One-click end-to-end build | 🟨 | Single-command static PWA pipeline tested on 2048; native and public UI integration pending |
 
-Last recorded Colab regression: **21/21 passed, 0 failed** (2026-12-16; code commit `c2e12b5`). See [upstream audit](docs/RESOURCE_AUDIT.md).
+Last recorded KRON branch Colab regression: **55/55 passed, 0 failed** (2026-12-16; code commit `b91b440`). Claude's patch remains separate. See [upstream audit](docs/RESOURCE_AUDIT.md).
 
 ### Product scope (18 functional requirements)
 

@@ -1,19 +1,23 @@
-# KRON bottom-up workstream
+# KRON bottom-up scope — 2026-12-16
 
-Branch research/kron-bottom-up. Separate from Claude's platform compilation work.
+Code checkpoint b91b440: 55/55 tests passed in Colab. Main and Claude patch remain separate.
 
 | Scope | Status |
 |---|---|
 | Content-addressed artifact storage and archive checks | 🟩 Component tests |
-| Durable SQLite job queue, lease fencing, retry and recovery | 🟩 Component tests |
+| Durable SQLite queue, lease fencing, retry and recovery | 🟩 Component tests |
 | Cancellation authorization revocation | 🟩 Component tests; process termination pending |
-| Fail-closed approval policy bound to artifact digest | 🟩 Policy tests; trusted evidence producers pending |
-| Build adapter to private artifact handoff | 🟨 Added; tests pending |
-| APK signature verification integration | 🟨 Claude inspector pending integration |
-| Dependency scanning and permission review | ⬜ |
-| Public downloads and authorization | ⬜ |
-| Actual compiler orchestration, process cancellation | ⬜ |
+| Digest-bound approval policy | 🟩 Policy tests; trusted evidence producers pending |
+| Adapter-to-store handoff | 🟩 Real 2048 PWA package tested |
+| Capacitor / Bubblewrap / Tauri / Flutter / Expo / React Native | 🟨 Command planners tested; real compilation pending |
+| Apple | 🟨 Explicit Xcode simulator/macOS command planning tested; macOS host and actual builds pending |
+| Dependency scanning | 🟨 npm inventory and optional OSV CLI; actual scanner run pending |
+| Android installation and launch | 🟨 ADB planner tested; real device pending |
+| One-command static conversion | 🟨 GitHub pinned commit to stored PWA tested; native and public UI integration pending |
+| APK signature verification | 🟨 Claude patch pending integration |
+| Public downloads | ⬜ Not exposed |
+| Browser runtime/offline acceptance | ⬜ Not tested |
 
-Colab checkpoint eb6598e: 35 passed, 0 failed. No GitHub Actions. Uses SQLite and Python standard library plus existing core. No artifact is automatically approved for distribution. The evidence policy assumes a trusted internal caller; do not expose it as a public endpoint. Archive checks alone do not establish APK validity. Desktop artifact storage is not yet supported. Cancelled workers may leave unreferenced private blobs; garbage collection pending.
+Real single-command Colab benchmark: gabrielecirulli/2048 commit 478b6ec346e3787f589e4af751378d06ded4cbbc, 332653 bytes, 39 entries, SHA-256 8e6f4c6c9b82d8508e33492ecead98a03def4d9abfb552988c2d090496909f5e. Distribution approval false. No native APK built by KRON. No GitHub Actions used.
 
-Next: validate the handoff against a real static web package, then integrate Claude's build outputs and APK verification after review.
+Do not confuse command planning or ZIP generation with runtime acceptance. Run only reviewed sources on disposable hosts. No public distribution until trusted approval evidence and host isolation are integrated.
