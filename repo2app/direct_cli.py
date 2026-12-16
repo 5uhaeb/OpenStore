@@ -1,0 +1,49 @@
+"""Single-command source-pinned direct Android build and private artifact handoff."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+from .core import parse_repo_url,HEX_SHA,REDISTRIBUTABLE
+from .jobs import JobStore,JobConflict
+from .orchestrator import handoff
+from .direct_android import build_java
+from .web_android import build_web
+
+def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authorized=False,package=None,name=None):
+    if not authorized: raise ValueError("Explicit source and redistribution review required")
+    owner,repo=parse_repo_url(repository)
+    if not HEX_SHA.fullmatch(commit) or license_id not in REDISTRIBUTABLE: raise ValueError("Reviewed commit and license required")
+    if route not in {"android-java","android-web"}: raise ValueError("Unsupported direct route")
+    root=Path(workdir).resolve();root.mkdir(parents=True,exist_ok=True)
+    jobs=JobStore(root/"jobs.db");job=jobs.submit(repository,commit,route,1)
+    lease=jobs.claim_specific(job,"direct-android",ttl=1800)
+    try:
+        with tempfile.TemporaryDirectory(prefix="source-",dir=root) as t:
+            p=Path(t);src=p/"src"
+            def git(*args):
+                return subprocess.run(["git","-c","core.hooksPath=/dev/null","-c","protocol.file.allow=never",*args],cwd=p,check=True,capture_output=True,text=True,timeout=120).stdout.strip()
+            git("init",str(src))
+            git("-C",str(src),"fetch","--depth=1",f"https://github.com/{owner}/{repo}.git",commit)
+            git("-C",str(src),"checkout","--detach","FETCH_HEAD")
+            if git("-C",str(src),"rev-parse","HEAD")!=commit: raise ValueError("Source commit mismatch")
+            if any(x.startswith("160000 ") for x in git("-C",str(src),"ls-files","--stage").splitlines()): raise ValueError("Submodules require review")
+            output=p/"app.apk"
+            args=(src,output,platform,r8,tools,repository,commit,license_id)
+            result=build_java(*args,True) if route=="android-java" else build_web(*args,package,name,True)
+            artifact=handoff(jobs,lease,output,"apk",root/"artifacts",inspection=result)
+        return {"job":job,"artifact":artifact}
+    except Exception as exc:
+        try:jobs.fail(job,lease["token"],type(exc).__name__)
+        except JobConflict:pass
+        raise
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("repository");p.add_argument("--commit",required=True);p.add_argument("--license",required=True)
+    p.add_argument("--route",choices=["android-java","android-web"],required=True)
+    p.add_argument("--workdir",required=True);p.add_argument("--platform",required=True);p.add_argument("--r8",required=True)
+    p.add_argument("--tools",required=True);p.add_argument("--package");p.add_argument("--name");p.add_argument("--authorized",action="store_true")
+    a=p.parse_args()
+    print(json.dumps(convert(a.repository,a.commit,a.license,a.route,a.workdir,a.platform,a.r8,a.tools,a.authorized,a.package,a.name),indent=2))
+if __name__=="__main__":main()

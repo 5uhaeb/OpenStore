@@ -3,7 +3,7 @@ from pathlib import Path
 from .artifact_store import ingest, verify_stored
 from .jobs import JobConflict
 
-ROUTE_KINDS = {"android-gradle":{"apk","aab"}, "pwa-static":{"pwa"},
+ROUTE_KINDS = {"android-java":{"apk"},"android-web":{"apk"},"android-gradle":{"apk","aab"}, "pwa-static":{"pwa"},
                "capacitor":{"apk","aab"}, "flutter":{"apk","aab"},
                "expo":{"apk","aab"}, "react-native":{"apk","aab"},
                "bubblewrap":{"apk","aab"}, "tauri":{"apk","aab"}}

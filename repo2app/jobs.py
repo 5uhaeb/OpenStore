@@ -39,7 +39,7 @@ class JobStore:
         parse_repo_url(repository)
         if not HEX_SHA.fullmatch(commit):
             raise ValueError("Full commit required")
-        if route not in {"android-gradle","pwa-static","capacitor","tauri","flutter","expo","react-native","electron","bubblewrap"}:
+        if route not in {"android-gradle","android-java","android-web","pwa-static","capacitor","tauri","flutter","expo","react-native","electron","bubblewrap"}:
             raise ValueError("Unsupported route")
         if not isinstance(max_attempts,int) or not 1 <= max_attempts <= 5:
             raise ValueError("Invalid attempt limit")
