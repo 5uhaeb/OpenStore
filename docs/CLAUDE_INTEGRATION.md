@@ -1,0 +1,2 @@
+# Selective integration
+Imported Claude's SDK, toolchain, web analysis and Capacitor planning modules and applicable tests from six-patch series ending 7485ed0. Retained KRON isolated worker, APK inspector and queue. Host-worker-specific JVM logging test excluded because host worker not imported. SDK 35 installed in Colab with operator consent; official repository SHA-1 and size verified, SHA-256 pinned. 116 combined tests passed locally. No new APK build or device test. Capacitor execution and isolated Gradle execution remain pending.
