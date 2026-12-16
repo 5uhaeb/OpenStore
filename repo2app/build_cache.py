@@ -28,7 +28,7 @@ def toolchain_fingerprint(platform,r8,tools):
     versions={}
     for name in ("java","javac"):
         p=subprocess.run([name,"-version"],capture_output=True,text=True,timeout=15,check=True)
-        versions[name]=p.stdout+p.stderr
+        versions[name]="\n".join(line for line in (p.stdout+p.stderr).splitlines() if not line.startswith("[") and "warning" not in line.lower())
     # Include all package source files to invalidate on engine code changes.
     code=Path(__file__).parent
     return {"files":{str(p.resolve()):sha256_file(p) for p in paths},

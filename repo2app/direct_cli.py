@@ -31,6 +31,7 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
             signing_key=root/"dev-keys"/(identity(repository,report["package"])+".p12")
             key_record=root/"cache"/(key+".key")
             if signing_key.is_file() and not signing_key.is_symlink() and key_record.is_file() and key_record.read_text()==sha256_file(signing_key):
+                report.update(repository=repository,commit=commit,license=license_id,official=False,distribution_approved=False)
                 artifact=handoff(jobs,lease,path,"apk",root/"artifacts",inspection=report)
                 return {"job":job,"artifact":artifact,"cache_hit":True}
         with tempfile.TemporaryDirectory(prefix="source-",dir=root) as t:
