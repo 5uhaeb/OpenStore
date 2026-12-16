@@ -30,6 +30,8 @@ def classify_failure(log, plan):
         if expected == version:
             return Recovery('missing-sdk', 'Install only the declared Android SDK platform on an authorized worker with accepted licenses.', 'install-sdk', ('platforms;android-'+str(version),))
         return Recovery('sdk-review-required', 'The failing SDK differs from static requirements; inspect the build configuration.')
+    if ('JdkImageTransform' in text and 'jmod' in text and 'Cgroup' in text and '--module-version' in text):
+        return Recovery('jdk-container-version-output', 'JVM container diagnostics contaminated jmod version input. Retry only on an operator-approved resource-bounded worker.', 'clean-jvm-version', ('-XX:-UseContainerSupport',))
     if re.search(r'Android Gradle plugin requires Java|Unsupported class file major version|Could not determine java version|JAVA_HOME.*invalid', text, re.I):
         return Recovery('jdk-incompatible', 'Select an already installed compatible JDK from the detected requirement range.', 'select-jdk', (plan.requirements.get('min_jdk'), plan.requirements.get('max_java')))
     if re.search(r'license.*not accepted|licenses have not been accepted', text, re.I):

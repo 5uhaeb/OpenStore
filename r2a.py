@@ -74,6 +74,8 @@ def main(argv=None):
     p.add_argument("--commit", required=True)
     p.add_argument("--license", required=True)
     p.add_argument("--web-root")
+    p.add_argument("--checkout", help="Pinned local checkout for detailed framework planning")
+    p.add_argument("--framework", help="Optional explicit Android framework for checkout planning")
     p.add_argument("--workdir", default="./r2a-work")
     p.add_argument("--platform")
     p.add_argument("--r8")
@@ -87,6 +89,15 @@ def main(argv=None):
     try:
         if a.command == "build" and not (a.authorized and a.platform and a.r8 and a.tools):
             raise RepoError("Build requires --authorized, --platform, --r8 and --tools")
+        if a.checkout:
+            if a.command != "plan" or a.web_root is not None:
+                raise RepoError("Checkout planning is read-only; framework builds require a caller-owned Worker via build_android_checkout")
+            from repo2app.android_alpha import plan_android_checkout
+            result = plan_android_checkout(a.checkout, a.repository, a.commit, a.license, a.framework).to_dict()
+            print(json.dumps(result, indent=2))
+            return 0 if result["status"] == "ready" else 3
+        if a.framework:
+            raise RepoError("--framework requires --checkout")
         result = plan(a.repository, a.commit, a.license, a.web_root)
         if a.command == "build" and result["status"] == "direct":
             route = result["route"]
