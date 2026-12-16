@@ -51,6 +51,8 @@ public class MainActivity extends Activity {
                     if(file.endsWith(".css")) mime="text/css";
                     if(file.endsWith(".woff")) mime="font/woff";
                     if(file.endsWith(".woff2")) mime="font/woff2";
+                    if(file.endsWith(".wasm")) mime="application/wasm";
+                    if(file.endsWith(".svg")) mime="image/svg+xml";
                     if(mime==null) mime="application/octet-stream";
                     return new WebResourceResponse(mime,mime.startsWith("text/")||mime.contains("javascript")?"UTF-8":null,getAssets().open("www/"+file));
                 } catch(IOException e) { return denied(); }
@@ -66,7 +68,7 @@ public class MainActivity extends Activity {
         return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.<String,String>emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
 }'''
-EXT={".html",".htm",".js",".mjs",".css",".json",".png",".jpg",".jpeg",".gif",".svg",".webp",".ico",".woff",".woff2",".ttf",".otf",".eot",".txt",".webmanifest",".wasm"}
+EXT={".html",".htm",".js",".mjs",".css",".json",".png",".jpg",".jpeg",".gif",".svg",".webp",".ico",".woff",".woff2",".ttf",".otf",".eot",".txt",".webmanifest",".wasm",".mp3",".ogg",".wav",".m4a",".aac",".mp4",".webm",".xml"}
 def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None):
     if not authorized: raise ValueError("Explicit reviewed-source authorization required")
     if not PACKAGE.fullmatch(package) or not name or len(name)>100: raise ValueError("Invalid application identity")

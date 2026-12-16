@@ -96,7 +96,7 @@ def _build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id
 def build_java(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,authorized=False,key_root=None):
     if not authorized: raise ValueError("Explicit reviewed-source authorization required")
     source=pathlib.Path(source).resolve()
-    if not (source/"AndroidManifest.xml").is_file() or not (source/"src").is_dir():
+    if not (source/"AndroidManifest.xml").is_file() or not (source/"src").is_dir() or (source/"src").is_symlink():
         raise ValueError("Expected simple Java project with root manifest and src/")
     if (source/"AndroidManifest.xml").is_symlink(): raise ValueError("Manifest symlink forbidden")
     with tempfile.TemporaryDirectory(prefix="openstore-java-") as t:
@@ -104,6 +104,10 @@ def build_java(source,output,platform_jar,r8_jar,tools,source_url,commit,license
         shutil.copyfile(source/"AndroidManifest.xml",project/"AndroidManifest.xml")
         _copy_tree(source/"src",project/"src",{".java"})
         for name in ("res","assets"):
+            if (source/name).is_symlink(): raise ValueError("Source directory symlink forbidden")
             if (source/name).is_dir(): _copy_tree(source/name,project/name)
-        if (source/"LICENSE").is_file(): shutil.copyfile(source/"LICENSE",project/"LICENSE")
+        for filename in ("LICENSE","LICENSE.txt","LICENSE.md","COPYING"):
+            candidate=source/filename
+            if candidate.is_file() and not candidate.is_symlink():
+                shutil.copyfile(candidate,project/"LICENSE");break
         return _build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)
