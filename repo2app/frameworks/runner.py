@@ -199,6 +199,8 @@ def execute_plan(root, plan, repository, commit, license_id, worker, *, apk_insp
             report.update(signature_verified=valid, permissions=inspection.get('permissions'),
                           launchable_activity=inspection.get('launchable_activity'),
                           status='verified-apk-runtime-unverified' if valid else 'verification-failed')
+            if not valid:
+                report['failure_reason'] = 'APK inspection failed structural, signature, activity or digest verification'
         return report
     except (OSError, ValueError) as exc:
         report['failure_reason'] = str(exc)

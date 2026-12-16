@@ -99,7 +99,8 @@ def test_secrets_and_stale_artifact_rejected(source):
         execute_plan(root, native_plan(), URL, sha, 'MIT', w)
 
 
-def test_build_does_not_imply_runtime(source):
+@pytest.mark.parametrize('digest_matches', [True, False])
+def test_build_does_not_imply_runtime(source, digest_matches):
     root, sha = source
     def execute(argv, cwd, env, timeout):
         assert 'API_KEY' not in env and env['CI'] == 'true'
@@ -107,11 +108,29 @@ def test_build_does_not_imply_runtime(source):
         (root/'out/result.apk').write_bytes(b'synthetic unit fixture, not a real APK')
         return CommandResult(0)
     def inspect(apk):
-        return {'structurally_valid': True, 'signature': {'verifies': True}, 'sha256': hashlib.sha256(apk.read_bytes()).hexdigest(), 'launchable_activity': 'fixture.Main', 'permissions': []}
+        return {'structurally_valid': True, 'signature': {'verifies': True}, 'sha256': hashlib.sha256(apk.read_bytes()).hexdigest() if digest_matches else 'wrong', 'launchable_activity': 'fixture.Main', 'permissions': []}
     report = execute_plan(root, native_plan(), URL, sha, 'MIT', Worker(execute, reviewed_commit=sha, credential_free=True), apk_inspector=inspect)
-    assert report['status'] == 'verified-apk-runtime-unverified'
-    assert report['signature_verified'] and not report['runtime_verified']
+    assert report['status'] == ('verified-apk-runtime-unverified' if digest_matches else 'verification-failed')
+    assert report['signature_verified'] == digest_matches
+    assert not report['runtime_verified']
+    assert bool(report['failure_reason']) != digest_matches
     assert report['apk_bytes'] > 0 and report['conversion_seconds'] >= 0
+
+
+@pytest.mark.parametrize('missing_asset', [True, False])
+def test_web_output_checked_before_packaging(source, missing_asset):
+    root, sha = source
+    def execute(*args):
+        (root/'dist').mkdir()
+        (root/'dist/index.html').write_text('<script src="app.js"></script>')
+        if not missing_asset:
+            (root/'dist/app.js').write_text('// unit fixture')
+        return CommandResult(0)
+    p = BuildPlan('vite', 'web', commands=(Command(('reviewed-tool',)),), output_dirs=('dist',))
+    report = execute_plan(root, p, URL, sha, 'MIT', Worker(execute, reviewed_commit=sha, credential_free=True))
+    assert report['status'] == ('failed' if missing_asset else 'compiled-web-unpackaged')
+    assert report['failure_reason'] == ('web-output-validation' if missing_asset else None)
+    assert not report['apk_generated'] and not report['runtime_verified']
 
 
 def test_recovery_is_bounded(source):
