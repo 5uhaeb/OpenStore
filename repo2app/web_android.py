@@ -18,6 +18,7 @@ import android.os.Build;
 import android.net.Uri;
 import android.view.View;
 import android.view.Gravity;
+import android.util.Log;
 import android.widget.*;
 import android.webkit.*;
 import java.io.*;
@@ -29,6 +30,17 @@ public class MainActivity extends Activity {
     private boolean linkPrompt;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        try {
+            setup(state);
+        } catch (RuntimeException | LinkageError failure) {
+            Log.e("OpenStore", "Wrapper startup failed", failure);
+            TextView error=new TextView(this);
+            error.setText("OpenStore startup error (vAPP_VERSION)\n"+failure.getClass().getSimpleName()+"\n"+String.valueOf(failure.getMessage()));
+            error.setPadding(24,48,24,24);
+            setContentView(error);
+        }
+    }
+    private void setup(Bundle state) {
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xffffffff);
@@ -44,7 +56,7 @@ public class MainActivity extends Activity {
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { onBackPressed(); }});
         toolbar.addView(back,new LinearLayout.LayoutParams(-2,-2));
         TextView title=new TextView(this);
-        title.setText(getTitle());
+        title.setText(getTitle()+" · vAPP_VERSION");
         title.setTextColor(0xff202124);
         title.setTextSize(18);
         title.setPadding(pad,0,0,0);
@@ -210,7 +222,7 @@ def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_
         (project/"AndroidManifest.xml").write_text(
             '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="'+str(version_code)+'" android:versionName="'+str(version_code)+'.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="'+str(target_sdk)+'"/><application android:label="'+escape(name, {'"':'&quot;'})+'" android:theme="@android:style/Theme.Material.Light.NoActionBar"'+back_attr+' android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
         java=project/"src"/Path(*package.split("."))/"MainActivity.java"
-        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 else ""))
+        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APP_VERSION",str(version_code)).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 and target_sdk>=35 else ""))
         result=_build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)
         if not result.get("launchable_activity"): raise ValueError("Missing launchable activity")
         return result

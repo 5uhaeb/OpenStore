@@ -53,3 +53,18 @@ class WebAndroidTests(unittest.TestCase):
                 return {"launchable_activity":"com.example.app.MainActivity"}
             with patch("repo2app.web_android._build",side_effect=inspect_project):
                 build_web(root,root/"x.apk",platform,root,root,"https://github.com/acme/app","a"*40,"MIT","com.example.app","Demo",True,target_sdk=35,entry_page="demo/index.html",version_code=2)
+
+    def test_compat_target_uses_standard_window(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);(root/"index.html").write_text("<html>demo</html>")
+            platform=root/"android-35/android.jar"
+            def inspect_project(project,*args,**kwargs):
+                java=(project/"src/com/example/app/MainActivity.java").read_text()
+                self.assertNotIn("setDecorFitsSystemWindows",java)
+                self.assertIn("OpenStore startup error (v3)",java)
+                self.assertIn('getTitle()+" · v3"',java)
+                self.assertIn('android:targetSdkVersion="34"',(project/"AndroidManifest.xml").read_text())
+                return {"launchable_activity":"com.example.app.MainActivity"}
+            with patch("repo2app.web_android._build",side_effect=inspect_project):
+                build_web(root,root/"x.apk",platform,root,root,"https://github.com/acme/app","a"*40,"MIT","com.example.app","Demo",True,target_sdk=34,version_code=3)
