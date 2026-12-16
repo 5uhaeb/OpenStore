@@ -15,7 +15,7 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Framework detection and platform routing | 🟩 | Unit tests |
 | Static web package generation | 🟩 | MDN Cycle Tracker and 2048 ZIP artifacts in Colab |
 | Source attribution and package hashes | 🟩 | Static package tests |
-| Build log diagnosis | 🟨 | MIT AndroidForge adapter added; test pending |
+| Build log diagnosis | 🟩 | MIT AndroidForge adapter; missing-SDK and missing-log tests pass |
 | Browser install and offline runtime | ⬜ | Device/browser tests required |
 | Android native source to APK | 🟨 | Worker exists; SDK and Docker unavailable in current Colab |
 | Capacitor web to native | ⬜ | Framework selected, adapter pending |
@@ -26,7 +26,7 @@ An open-source-first Android marketplace prototype: discover GitHub apps, inspec
 | Signing, APK security and verification | ⬜ | Pending |
 | One-click end-to-end build | ⬜ | Pending |
 
-Last recorded Colab regression: 19/19 passed before diagnostics integration. See [upstream audit](docs/RESOURCE_AUDIT.md).
+Last recorded Colab regression: **21/21 passed, 0 failed** (2026-12-16; code commit `c2e12b5`). See [upstream audit](docs/RESOURCE_AUDIT.md).
 
 ### Product scope (18 functional requirements)
 
