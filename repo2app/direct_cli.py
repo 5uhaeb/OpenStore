@@ -9,9 +9,13 @@ from .jobs import JobStore,JobConflict
 from .orchestrator import handoff
 from .direct_android import build_java
 from .web_android import build_web
+from .touch_controls import normalize_controls
 from .build_cache import cache_key,toolchain_fingerprint,read_cached,write_cached
 
-def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authorized=False,package=None,name=None,no_cache=False,web_root=".",target_sdk=28,entry_page="index.html",version_code=1):
+def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authorized=False,package=None,name=None,no_cache=False,web_root=".",target_sdk=28,entry_page="index.html",version_code=1,touch_controls=None):
+    if touch_controls is not None:
+        touch_controls=normalize_controls(touch_controls)
+        if route!="android-web": raise ValueError("Touch controls require web route")
     if not authorized: raise ValueError("Explicit source and redistribution review required")
     owner,repo=parse_repo_url(repository)
     if not HEX_SHA.fullmatch(commit) or license_id not in REDISTRIBUTABLE: raise ValueError("Reviewed commit and license required")
@@ -22,6 +26,7 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
     try:
         spec={"repository":repository,"commit":commit,"license":license_id,"route":route,
               "package":package,"name":name,"web_root":web_root,"target_sdk":target_sdk,"entry_page":entry_page,"version_code":version_code,"toolchain":toolchain_fingerprint(platform,r8,tools)}
+        if touch_controls is not None: spec["touch_controls"]=touch_controls
         key=cache_key(spec)
         cached=None if no_cache else read_cached(root/"cache",key,root/"artifacts",tools,spec,root/"dev-keys")
         if cached:
@@ -40,7 +45,7 @@ def convert(repository,commit,license_id,route,workdir,platform,r8,tools,authori
             if any(x.startswith("160000 ") for x in git("-C",str(src),"ls-files","--stage").splitlines()): raise ValueError("Submodules require review")
             output=p/"app.apk"
             args=(src,output,platform,r8,tools,repository,commit,license_id)
-            result=build_java(*args,True,key_root=root/"dev-keys") if route=="android-java" else build_web(*args,package,name,True,key_root=root/"dev-keys",web_root=web_root,target_sdk=target_sdk,entry_page=entry_page,version_code=version_code)
+            result=build_java(*args,True,key_root=root/"dev-keys") if route=="android-java" else build_web(*args,package,name,True,key_root=root/"dev-keys",web_root=web_root,target_sdk=target_sdk,entry_page=entry_page,version_code=version_code,**({"touch_controls":touch_controls} if touch_controls is not None else {}))
             artifact=handoff(jobs,lease,output,"apk",root/"artifacts",inspection=result)
         from .dev_keys import identity
         from .apk_inspect import sha256_file

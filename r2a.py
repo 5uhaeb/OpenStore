@@ -74,6 +74,7 @@ def main(argv=None):
     p.add_argument("--commit", required=True)
     p.add_argument("--license", required=True)
     p.add_argument("--web-root")
+    p.add_argument("--touch-controls", help="Reviewed JSON button mapping for direct web builds")
     p.add_argument("--checkout", help="Pinned local checkout for detailed framework planning")
     p.add_argument("--framework", help="Optional explicit Android framework for checkout planning")
     p.add_argument("--workdir", default="./r2a-work")
@@ -89,6 +90,8 @@ def main(argv=None):
     try:
         if a.command == "build" and not (a.authorized and a.platform and a.r8 and a.tools):
             raise RepoError("Build requires --authorized, --platform, --r8 and --tools")
+        if a.touch_controls and (a.command != "build" or a.checkout):
+            raise RepoError("Touch controls are supported for direct web builds only")
         if a.checkout:
             if a.command != "plan" or a.web_root is not None:
                 raise RepoError("Checkout planning is read-only; framework builds require a caller-owned Worker via build_android_checkout")
@@ -101,12 +104,19 @@ def main(argv=None):
         result = plan(a.repository, a.commit, a.license, a.web_root)
         if a.command == "build" and result["status"] == "direct":
             route = result["route"]
+            extra = {}
+            if a.touch_controls:
+                from repo2app.touch_controls import normalize_controls
+                if route != "android-web": raise RepoError("Touch controls require web route")
+                path = Path(a.touch_controls)
+                if path.stat().st_size > 4096: raise RepoError("Touch profile exceeds limit")
+                extra["touch_controls"] = normalize_controls(json.loads(path.read_text()))
             result = convert(a.repository, a.commit, a.license, result["route"], a.workdir,
                              a.platform, a.r8, a.tools, authorized=True,
                              package=a.package or default_package(a.repository),
                              name=a.name or parse_repo_url(a.repository)[1],
                              web_root=result.get("web_root", "."), target_sdk=a.target_sdk,
-                             version_code=a.version_code)
+                             version_code=a.version_code, **extra)
             if route == "android-web":
                 try:
                     result["mobile_review"] = review_apk(Path(a.workdir)/"artifacts"/result["artifact"]["sha256"])

@@ -7,6 +7,7 @@ import shutil
 import re
 from xml.sax.saxutils import escape
 from .direct_android import _build, _copy_tree, PACKAGE
+from .touch_controls import normalize_controls, java_controls, JAVA as TOUCH_JAVA
 
 JAVA=r'''package APP_PACKAGE;
 import android.app.Activity;
@@ -28,6 +29,7 @@ public class MainActivity extends Activity {
     private static final String HOST="appassets.androidplatform.net";
     private WebView web;
     private boolean linkPrompt;
+    TOUCH_FIELD
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         try {
@@ -104,11 +106,13 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        TOUCH_SETUP
         setContentView(root);
         root.requestApplyInsets();
         if (state==null || web.restoreState(state)==null)
             web.loadUrl("https://"+HOST+"/ENTRY_PAGE");
     }
+    TOUCH_LIFECYCLE
     @Override public void onBackPressed() {
         if (web!=null && web.canGoBack()) web.goBack();
         else super.onBackPressed();
@@ -191,7 +195,8 @@ def resolve_web_root(source, web_root="."):
             raise ValueError("Web root must be a real source directory")
     return selected
 
-def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None,web_root=".",target_sdk=28,entry_page="index.html",version_code=1):
+def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None,web_root=".",target_sdk=28,entry_page="index.html",version_code=1,touch_controls=None):
+    touch_controls=normalize_controls(touch_controls)
     if not authorized: raise ValueError("Explicit reviewed-source authorization required")
     if not PACKAGE.fullmatch(package) or not name or len(name)>100: raise ValueError("Invalid application identity")
     if type(target_sdk) is not int or not 23<=target_sdk<=35:
@@ -232,7 +237,8 @@ def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_
         (project/"AndroidManifest.xml").write_text(
             '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="'+str(version_code)+'" android:versionName="'+str(version_code)+'.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="'+str(target_sdk)+'"/><application android:label="'+escape(name, {'"':'&quot;'})+'" android:theme="@android:style/Theme.Material.Light.NoActionBar"'+back_attr+' android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
         java=project/"src"/Path(*package.split("."))/"MainActivity.java"
-        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APP_VERSION",str(version_code)).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 and target_sdk>=35 else ""))
+        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("TOUCH_FIELD","private TouchControls controls;" if touch_controls else "").replace("TOUCH_SETUP",("settings.setUseWideViewPort(true); settings.setLoadWithOverviewMode(true); controls=new TouchControls(this,web,root);\n"+java_controls(touch_controls)) if touch_controls else "").replace("TOUCH_LIFECYCLE","@Override protected void onPause() { if(controls!=null) controls.releaseAll(); super.onPause(); }" if touch_controls else "").replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APP_VERSION",str(version_code)).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 and target_sdk>=35 else ""))
+        if touch_controls: (java.parent/"TouchControls.java").write_text(TOUCH_JAVA.replace("APP_PACKAGE",package))
         (java.parent/"LocalAssetPath.java").write_text(LOCAL_ASSET_PATH.replace("APP_PACKAGE",package))
         result=_build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)
         if not result.get("launchable_activity"): raise ValueError("Missing launchable activity")
