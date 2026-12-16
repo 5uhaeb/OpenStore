@@ -64,7 +64,15 @@ byId("inspect-form").addEventListener("submit", async e => {
       a.href = apk.url; a.target = "_blank"; a.rel = "noopener noreferrer"; assets.append(a);
     }
     if (!data.releases.length) assets.append(node("p", "No published APK releases found."));
-    content.append(title,desc,license,source,android,state,node("p",data.warning),assets);
+    const routesTitle = node("h4", "Available build routes");
+    const routes = node("div", undefined, "assets");
+    for (const route of (data.platform_routes || [])) {
+      const line = node("p");
+      line.append(node("strong", route.framework + " → " + route.targets.join(", ")),
+                  node("span", " · " + route.readiness + " · " + route.note));
+      routes.append(line);
+    }
+    content.append(title,desc,license,source,android,state,routesTitle,routes,node("p",data.warning),assets);
     byId("inspect-message").textContent = "Repository inspection complete. No code was executed.";
   } catch(err) {byId("inspect-message").textContent = err.message;}
 });

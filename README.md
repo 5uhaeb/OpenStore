@@ -23,9 +23,15 @@ python -m repo2app.cli build https://github.com/OWNER/ANDROID_REPOSITORY --image
 
 Builds are **never** run by the Flask API. The CLI obtains a Git commit SHA from GitHub, requires a redistributable license, and runs `git checkout` plus Gradle inside a limited Docker container without mounting secrets or the Docker socket. Build container network access is enabled for dependency resolution and is **not an airtight security boundary**. Do not use shared production hosts.
 
+## Multi-platform build routing
+
+The read-only `/api/inspect` endpoint now returns `platform_routes`, based on repository file structure. It recognizes existing Android Gradle, Capacitor, Tauri 2, Flutter, Expo, React Native, Electron, and browser-only web projects. See `docs/MULTIPLATFORM.md`.
+
+**The classifier does not compile or wrap code.** It differentiates an existing build target from an optional migration candidate. A web repository may need work before a wrapper is usable, and a backend-only repository cannot simply become a native mobile app. Real iOS/macOS artifact generation requires an eligible macOS/Xcode build host.
+
 ## Feature status
 
-- **Works:** GitHub repository URL validation, metadata + license checks, tree-based Android build detection, prebuilt APK release listing, public GitHub search, responsive marketplace UI, deterministic build plans, safety-gated isolated worker, offline unit tests.
+- **Works:** GitHub repository URL validation, metadata + license checks, tree-based Android build detection, multi-platform routing, prebuilt APK release listing, public GitHub search, responsive marketplace UI, deterministic build plans, safety-gated isolated worker, offline unit tests.
 - **Not complete:** arbitrary code-to-Android porting, automatic building through the public UI, artifact signing, malware analysis, developer account verification, user-selected module APK generation, native Android store client, unattended removal.
 - **Android temp removal:** requires the device user's confirmation on ordinary Android. See `android-client/`.
 

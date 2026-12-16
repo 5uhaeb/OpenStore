@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from .platforms import route_for_paths
 from urllib.parse import urlparse
 import requests
 
@@ -94,7 +94,9 @@ def inspect(url: str, session=None) -> dict:
     tree = _json(session, f"/repos/{full_name}/git/trees/{sha}?recursive=1")
     if tree.get("truncated"):
         raise RepoError("Large source tree requires manual review.")
-    platform = detect_android(_tree_paths(tree))
+    paths = _tree_paths(tree)
+    platform = detect_android(paths)
+    routes = route_for_paths(paths)
     license_id = (repo.get("license") or {}).get("spdx_id") or "NOASSERTION"
     permitted = license_id in REDISTRIBUTABLE
     # GitHub releases are advisory and may include a malicious APK. Do not call them verified.
@@ -127,6 +129,7 @@ def inspect(url: str, session=None) -> dict:
         "license": license_id,
         "redistribution_precheck": permitted,
         "android": platform,
+        "platform_routes": routes,
         "releases": releases,
         "build_available": permitted and platform["kind"] == "gradle-android"
                            and platform["gradle_wrapper"],
