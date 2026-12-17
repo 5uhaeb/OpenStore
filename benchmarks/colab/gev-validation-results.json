@@ -1,0 +1,149 @@
+{
+  "backend": [
+    {
+      "test": "radar",
+      "pass": true,
+      "bytes": 27847,
+      "status": 200
+    },
+    {
+      "test": "clouds",
+      "pass": true,
+      "bytes": 335357,
+      "status": 200
+    },
+    {
+      "test": "/api/cyclones",
+      "status": 200,
+      "records": 0,
+      "stale": false,
+      "error": null
+    },
+    {
+      "test": "/api/fire-perimeters",
+      "status": 200,
+      "records": 39,
+      "stale": null,
+      "error": null
+    },
+    {
+      "test": "/api/firms",
+      "status": 503,
+      "records": 0,
+      "stale": null,
+      "error": "no_key"
+    },
+    {
+      "test": "/api/setup/status",
+      "status": 404,
+      "records": 0,
+      "stale": null,
+      "error": "Unknown API route"
+    },
+    {
+      "test": "/api/r2a-unknown",
+      "status": 404,
+      "records": 0,
+      "stale": null,
+      "error": "Unknown API route"
+    }
+  ],
+  "public_sources": [
+    {
+      "source": "usgs",
+      "pass": true,
+      "status": 200,
+      "bytes": 27341,
+      "records": 38
+    },
+    {
+      "source": "nws",
+      "pass": true,
+      "status": 200,
+      "bytes": 2583539,
+      "records": 591
+    },
+    {
+      "source": "firms_csv",
+      "pass": true,
+      "status": 200,
+      "bytes": 6565641,
+      "rows": 79573
+    },
+    {
+      "source": "air_quality",
+      "pass": true,
+      "status": 200,
+      "bytes": 357,
+      "fields": [
+        "pm2_5",
+        "pm10",
+        "us_aqi"
+      ]
+    },
+    {
+      "source": "marine_weather",
+      "pass": true,
+      "status": 200,
+      "bytes": 397,
+      "fields": [
+        "wave_height",
+        "wave_direction",
+        "wave_period"
+      ]
+    },
+    {
+      "source": "elevation",
+      "pass": true,
+      "status": 200,
+      "bytes": 19,
+      "value": 0
+    }
+  ],
+  "apk": {
+    "sha256": "ea4a9e9e8b1656a6f04d1bae6671e6a7aaca40eeabca01ecb6543c3a4fb26526",
+    "size_bytes": 52001394,
+    "permissions": [],
+    "launchable_activity": "org.openstore.test.gevoffline.MainActivity",
+    "package": "org.openstore.test.gevoffline",
+    "version_code": "1",
+    "version_name": "1.0",
+    "min_sdk": "23",
+    "target_sdk": "34",
+    "label": "GEV Offline Probe",
+    "signature": {
+      "verifies": true,
+      "schemes": {
+        "1": true,
+        "2": true,
+        "3": true,
+        "4": false,
+        "3.1": false
+      },
+      "debug_cert": true,
+      "certificate_sha256": [
+        "0ab553b2cf9afd435b821c6ef3439c3206be4df1a275d2d2a90a272fc810e2a1"
+      ],
+      "warnings": []
+    },
+    "build_type": "development (debug-signed)",
+    "structurally_valid": true,
+    "not_verified": [
+      "install",
+      "launch",
+      "runtime behaviour",
+      "malware safety",
+      "publisher identity"
+    ],
+    "repository": "https://github.com/bilawalsidhu/gods-eye-view",
+    "commit": "27a4f9cbb2bd566e20a5208617829cdb722d513f",
+    "license": "MIT",
+    "official": false,
+    "distribution_approved": false,
+    "offline_probe": true,
+    "verified_asset_count": 1605,
+    "asset_bytes": 106874781,
+    "runtime_verified": false,
+    "requires_backend": true
+  }
+}
