@@ -1,0 +1,12 @@
+# Fresh Colab browser validation — 2026-12-17
+
+A new, disposable free Colab CPU notebook was created after browser sign-in. The API connector remained unauthorized, so execution used the notebook UI. Two CPUs, 12.67 GB RAM, 107.6 GiB free disk, no KVM.
+
+- Engine pinned at 482fe1533b5eb98594e06b8280e64c06ceb92bfd; upstream pinned at 27a4f9cbb2bd566e20a5208617829cdb722d513f.
+- Node v24.14.0 archive verified against the official SHA-256 list; npm ci --ignore-scripts --no-audit --no-fund added 242 packages in 15.95 s. Two transitive dependencies warned about minimum Node versions, as in the prior checkpoint. Vite build succeeded in 18.13 s (14.28 s Vite timing). All 1605 dist files, 106874781 bytes, tracked original source unchanged.
+- Google Android SDK catalog verified SHA-1: platform-35-ext15_r01.zip (ce757091f933b7ac646bf197ce8957cc73b95614), build-tools_r35_linux.zip (2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc). Platform tools r37.0.4, emulator 37.4.4.0, API35 x86_64 default r02 verified against prior pinned checksums. R8 8.3.8 verified SHA-256.
+- Offline development APK compiled and signed in 58.12 s while emulator was starting. Size 52001394 bytes; SHA256 ab529f14519190c1887dd6911db69f534908507e3958aec7f562fa665214f6ed. Package org.openstore.test.gevoffline, target34, min23, zero manifest permissions, signature v1/v2/v3 verified; all 1605 logical assets verified. Debug certificate only; no distribution approval. Full stack backend not included.
+- Emulator process started, 2 guest CPUs, 2560 MB, 480x800, software TCG, swiftshader_indirect, no boot animation, no snapshot, no Vulkan. First bounded readiness check: ADB not online, zero consecutive passes. The notebook queued additional 30-second readiness windows with explicit boot/service checks; installation is blocked until two consecutive passes.
+- No claim of Android install/launch/functional acceptance in this checkpoint. No experimental AI, private/live tracking integrations, GitHub Actions, paid compute or public APK upload.
+
+Previous full suite and browser/environmental validation results are retained in earlier checkpoints. This checkpoint attests to the fresh source and APK build only.
