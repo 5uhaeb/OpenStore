@@ -1,1 +1,0 @@
-Imported without modifications from https://github.com/Professional-X/AndroidForge/tree/47307fa7a9b1702abb80e1b60d826647c202f544/scripts/diagnose_failure.py . MIT license and original copyright notice are retained in LICENSE. Only the diagnose function is used; no GitHub Actions workflow or automatic remediation is imported.

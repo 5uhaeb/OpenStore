@@ -1,0 +1,1 @@
+{"name":"openstore-r2a-integration-probe","private":true,"type":"module","engines":{"node":">=24.14.0 <25"},"scripts":{"build":"node prepare.mjs","start":"node server.mjs"}}

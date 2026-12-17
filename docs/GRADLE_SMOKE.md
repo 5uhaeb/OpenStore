@@ -1,5 +1,0 @@
-# Modern Gradle toolchain smoke test
-
-2026-12-16, Colab openstore-sdk-build. Controlled locally authored Java project, not upstream GitHub conversion. Gradle 8.11.1 archive verified against official SHA-256 f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6. AGP 8.7.3, JDK 21, SDK 35, build-tools 35.0.0. Cold build 97.12s, 31 tasks, exit 0. APK 8718 bytes, SHA-256 980eaede452c3d49d23b9536bf354e12d6b2ca690b4e3ab18ed226d6628a766a. Package org.openstore.smoke, min SDK 23, target 35, launcher org.openstore.smoke.MainActivity; debug signature v1/v2 verifies. No runtime or installation test. Fixed newer aapt2 minSdkVersion and application label parsing and added regression test.
-
-F-Droid worker adapter requires explicitly reviewed metadata digest, pinned fdroiddata revision, dedicated configured server and authorization. Invokes fdroid build --server for exact package/version. No automatic signing or distribution. Tested with mocked server, not actual F-Droid VM. PyYAML dependency declared. Combined regression suite 121 tests passed. Existing Docker worker not replaced; Docker unavailable in this runtime.

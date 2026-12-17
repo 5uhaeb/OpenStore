@@ -1,3 +1,0 @@
-# Repo2App development status
-
-2026-12-16: 129/129 regression tests passed. Modern static web-to-APK accepts selected nested roots and explicit API35 target; real Mozilla Cycle Tracker and 2048 APKs built and verified in Colab, cache hits verified. See docs/MODERN_WEB_APK.md. Kaggle API and private CPU capability probe succeeded; same namespace/KVM limitations as Colab. Prior QEMU TCG guest command probe passed; full guest builds pending. Docker image and F-Droid server adapter implemented but real execution pending. Android installation/launch and production security pending. Claude handles Capacitor/Flutter/RN.

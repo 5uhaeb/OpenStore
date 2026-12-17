@@ -1,1 +1,0 @@
-"""OpenStore Repo2App: policy-aware GitHub discovery and build planning."""
