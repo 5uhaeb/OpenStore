@@ -10,3 +10,9 @@ A new, disposable free Colab CPU notebook was created after browser sign-in. The
 - No claim of Android install/launch/functional acceptance in this checkpoint. No experimental AI, private/live tracking integrations, GitHub Actions, paid compute or public APK upload.
 
 Previous full suite and browser/environmental validation results are retained in earlier checkpoints. This checkpoint attests to the fresh source and APK build only.
+
+## Concurrent full regression and boot follow-up
+
+The complete engine suite ran in the same fresh Colab CPU runtime, sanitized environment, lower process priority while the emulator booted. Exact observed pytest summary: 323 passed, 8 subtests passed in 20.77s; zero failures. This supersedes the incomplete local 133-test follow-up. No code changes since engine checkpoint 482fe1533b5eb98594e06b8280e64c06ceb92bfd.
+
+At 3m40s emulator uptime, QEMU remained alive, approximately 90.4% CPU and 14.9% RAM; ADB device offline. Six 30-second boot checks withheld installation. One ADB reconnect offline operation was attempted on the disposable emulator, with no immediate online device. The notebook remains running its bounded readiness/conditional installation test; no install, launch or rendering observed yet.
