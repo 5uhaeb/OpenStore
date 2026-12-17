@@ -1,5 +1,5 @@
 """Opt-in, fixed provider routes for reviewed Android web apps."""
-ALLOWED = ("usgs", "noaa-clouds", "weather-preview", "air-traffic")
+ALLOWED = ("usgs", "noaa-clouds", "weather-preview", "air-traffic", "noaa-radar", "air-quality-preview", "marine-preview", "elevation-preview")
 def normalize_live_sources(sources):
     if sources is None: return []
     if not isinstance(sources, (list,tuple)) or not sources or any(not isinstance(x,str) or x not in ALLOWED for x in sources) or len(set(sources))!=len(sources):
@@ -14,9 +14,13 @@ final class LiveRoutes {
     static String source(String path) {
         if("/__r2a_live/quakes".equals(path)) return "usgs";
         if("/__r2a_live/clouds".equals(path)) return "noaa-clouds";
+        if("/__r2a_live/radar".equals(path)) return "noaa-radar";
         if(path==null) return null;
         if(path.matches("/__r2a_live/weather/-?[0-9]{1,2}/-?[0-9]{1,3}")) return "weather-preview";
         if(path.matches("/__r2a_live/air/-?[0-9]{1,2}/-?[0-9]{1,3}")) return "air-traffic";
+        if(path.matches("/__r2a_live/air-quality/-?[0-9]{1,2}/-?[0-9]{1,3}")) return "air-quality-preview";
+        if(path.matches("/__r2a_live/marine/-?[0-9]{1,2}/-?[0-9]{1,3}")) return "marine-preview";
+        if(path.matches("/__r2a_live/elevation/-?[0-9]{1,2}/-?[0-9]{1,3}")) return "elevation-preview";
         return null;
     }
     static String url(String path) {
@@ -24,6 +28,7 @@ final class LiveRoutes {
         if(source==null) return null;
         if(source.equals("usgs")) return "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson";
         if(source.equals("noaa-clouds")) return "https://nowcoast.noaa.gov/geoserver/observations/satellite/ows?service=WMS&version=1.1.1&request=GetMap&layers=global_longwave_imagery_mosaic&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=1024&height=512&format=image/png&transparent=true";
+        if(source.equals("noaa-radar")) return "https://nowcoast.noaa.gov/geoserver/observations/weather_radar/ows?service=WMS&version=1.1.1&request=GetMap&layers=conus_base_reflectivity_mosaic&styles=weather_radar_base_reflectivity&srs=EPSG:4326&bbox=-130,20,-60,55&width=1024&height=512&format=image/png&transparent=true";
         String[] parts=path.split("/");
         int lat=Integer.parseInt(parts[3]),lon=Integer.parseInt(parts[4]);
         if(Math.abs(lat)>90 || Math.abs(lon)>180) return null;
@@ -31,6 +36,9 @@ final class LiveRoutes {
             if(lat%5!=0 || lon%5!=0) return null;
             return "https://api.adsb.lol/v2/point/"+lat+"/"+lon+"/100";
         }
+        if(source.equals("air-quality-preview")) return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+lat+"&longitude="+lon+"&current=pm2_5,pm10,us_aqi&timezone=UTC";
+        if(source.equals("marine-preview")) return "https://marine-api.open-meteo.com/v1/marine?latitude="+lat+"&longitude="+lon+"&current=wave_height,wave_direction,wave_period&timezone=UTC";
+        if(source.equals("elevation-preview")) return "https://api.open-meteo.com/v1/elevation?latitude="+lat+"&longitude="+lon;
         return "https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=UTC";
     }
 }
@@ -69,7 +77,7 @@ final class LiveFetch {
         if(url==null)return error(400,"Invalid location");
         long now=SystemClock.elapsedRealtime();
         Entry e=CACHE.get(path);
-        long ttl=source.equals("noaa-clouds")?600000:source.equals("weather-preview")?300000:source.equals("usgs")?120000:60000;
+        long ttl=source.equals("noaa-clouds")?600000:source.equals("noaa-radar")?240000:source.endsWith("-preview")?300000:source.equals("usgs")?120000:60000;
         if(e!=null && now-e.time<ttl)return response(200,"OK",e.mime,e.data);
         Long last=LAST.get(source);
         if(last!=null && now-last<15000)return error(429,"Rate limited");
@@ -79,10 +87,10 @@ final class LiveFetch {
             connection=(HttpsURLConnection)new URL(url).openConnection();
             connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(7000);connection.setReadTimeout(10000);
             connection.setUseCaches(false);connection.setRequestProperty("User-Agent","OpenStore-GlobeLab/0.3 (https://github.com/5uhaeb/OpenStore)");
-            connection.setRequestProperty("Accept",source.equals("noaa-clouds")?"image/png":"application/json");
+            connection.setRequestProperty("Accept",(source.equals("noaa-clouds")||source.equals("noaa-radar"))?"image/png":"application/json");
             if(connection.getResponseCode()!=200)return error(502,"Provider unavailable");
             if(connection.getContentLength()>LIMIT)return error(502,"Response too large");
-            String mime=source.equals("noaa-clouds")?"image/png":"application/json";
+            String mime=(source.equals("noaa-clouds")||source.equals("noaa-radar"))?"image/png":"application/json";
             String type=connection.getContentType();
             if(type==null || !type.toLowerCase(Locale.ROOT).startsWith(mime))return error(502,"Unexpected content");
             ByteArrayOutputStream out=new ByteArrayOutputStream();
@@ -92,13 +100,21 @@ final class LiveFetch {
             }
             byte[] data=out.toByteArray();
             if(source.equals("air-traffic"))data=aggregate(data);
-            if(source.equals("noaa-clouds")&&(data.length<8||data[0]!=(byte)137||data[1]!=80||data[2]!=78||data[3]!=71))return error(502,"Invalid image");
+            if(mime.equals("image/png")&&(data.length<24||data[0]!=(byte)137||data[1]!=80||data[2]!=78||data[3]!=71||data[4]!=13||data[5]!=10||data[6]!=26||data[7]!=10||java.nio.ByteBuffer.wrap(data,16,8).getInt()!=1024||java.nio.ByteBuffer.wrap(data,20,4).getInt()!=512))return error(502,"Invalid image");
+            if(source.endsWith("-preview"))validatePreview(source,data);
             e=new Entry(data,SystemClock.elapsedRealtime(),mime);
             CACHE.put(path,e);
             while(CACHE.size()>6)CACHE.remove(CACHE.keySet().iterator().next());
             return response(200,"OK",mime,data);
         }catch(Exception ex){return error(502,"Network unavailable");}
         finally{if(connection!=null)connection.disconnect();}
+    }
+    private static void validatePreview(String source,byte[] raw)throws JSONException {
+        JSONObject input=new JSONObject(new String(raw,java.nio.charset.StandardCharsets.UTF_8));
+        if(source.equals("elevation-preview")){JSONArray a=input.getJSONArray("elevation");if(a.length()!=1||!(a.get(0) instanceof Number)||Double.isNaN(a.getDouble(0))||Double.isInfinite(a.getDouble(0)))throw new JSONException("invalid elevation");return;}
+        JSONObject current=input.getJSONObject("current");if(current.optString("time").isEmpty())throw new JSONException("missing observation time");
+        String[] fields=source.equals("air-quality-preview")?new String[]{"pm2_5","pm10","us_aqi"}:source.equals("marine-preview")?new String[]{"wave_height","wave_direction","wave_period"}:new String[]{"temperature_2m","relative_humidity_2m","weather_code","wind_speed_10m"};
+        for(String field:fields){Object v=current.get(field);if(!(v instanceof Number)||Double.isNaN(((Number)v).doubleValue())||Double.isInfinite(((Number)v).doubleValue()))throw new JSONException("missing data");}
     }
     // Display regional traffic density only; never expose identifiers or individual tracks.
     private static byte[] aggregate(byte[] raw)throws JSONException {

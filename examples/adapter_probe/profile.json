@@ -1,0 +1,18 @@
+[
+  [
+    {
+      "label": "Left",
+      "key": "DPAD_LEFT",
+      "repeat": true
+    },
+    {
+      "label": "Right",
+      "key": "DPAD_RIGHT",
+      "repeat": true
+    },
+    {
+      "label": "Start",
+      "key": "ENTER"
+    }
+  ]
+]
