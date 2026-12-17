@@ -74,13 +74,13 @@ final class TouchControls {
             button.setMinWidth(0);
             button.setMinimumWidth(0);
             button.setPadding(2,0,2,0);
-            button.setOnTouchListener(new View.OnTouchListener() { public boolean onTouch(View v,MotionEvent event) {
+            button.setOnTouchListener(new View.OnTouchListener() { private int pointer=-1; public boolean onTouch(View v,MotionEvent event) {
                 int action=event.getActionMasked();
                 if(action==MotionEvent.ACTION_DOWN) {
-                    v.setPressed(true); send(key,true); if(autoRepeat) startRepeat(key); return true;
+                    pointer=event.getPointerId(event.getActionIndex()); v.setPressed(true); send(key,true); if(autoRepeat) startRepeat(key); return true;
                 }
-                if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL || action==MotionEvent.ACTION_POINTER_UP && event.getPointerId(event.getActionIndex())==event.getPointerId(0)) {
-                    v.setPressed(false); send(key,false); return true;
+                if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL || (action==MotionEvent.ACTION_POINTER_UP && event.getPointerId(event.getActionIndex())==pointer) || (action==MotionEvent.ACTION_MOVE && pointer>=0 && event.findPointerIndex(pointer)<0)) {
+                    pointer=-1; v.setPressed(false); send(key,false); return true;
                 }
                 return true;
             }});

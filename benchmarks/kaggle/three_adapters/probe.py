@@ -21,8 +21,8 @@ for f in pathlib.Path('/kaggle/input').rglob('*.apk'):
     except Exception as e:row['error']=str(e)
     report['dataset_apks'].append(row)
 save()
-if run('clone',['git','clone','--depth','1','--branch','research/r2a-universal-parity-1217','https://github.com/5uhaeb/OpenStore.git',str(ROOT)]):
-    if run('pin',['git','checkout','--detach',report['commit']],ROOT):
+if run('init',['git','init',str(ROOT)]) and run('remote',['git','remote','add','origin','https://github.com/5uhaeb/OpenStore.git'],ROOT) and run('fetch_pin',['git','fetch','--depth','1','origin',report['commit']],ROOT):
+    if run('pin',['git','checkout','--detach','FETCH_HEAD'],ROOT):
         run('engine_regression',[sys.executable,'-m','pytest','-q'],ROOT,180)
         run('three_adapter_regression',[sys.executable,'-m','pytest','-q','tests/test_three_adapters.py','tests/test_touch_controls.py','tests/test_live_sources.py'],ROOT,120)
 # GPU graphics computation smoke only, not Android or AI inference.

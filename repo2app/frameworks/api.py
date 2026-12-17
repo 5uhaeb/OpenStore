@@ -4,6 +4,7 @@ from .cross_platform import detect_cross, plan_cross
 from .native import detect_native, plan_native
 from .web import detect_web, plan_web
 from .contracts import BuildPlan, Issue
+from .fullstack import plan_fullstack
 
 
 def detect(root):
@@ -13,6 +14,8 @@ def detect(root):
 
 
 def plan(root, framework=None, **options):
+    if framework == "node-fullstack":
+        return plan_fullstack(root, **options) if "origin" in options else BuildPlan("node-fullstack","fullstack",status="blocked",issues=(Issue("missing-origin","Reviewed HTTPS origin required"),))
     try:
         candidates = detect(root)
     except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:

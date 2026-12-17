@@ -118,7 +118,7 @@ def _artifact(root, patterns):
 
 
 def execute_plan(root, plan, repository, commit, license_id, worker, *, apk_inspector=None,
-                 web_packager=None, max_recoveries=1):
+                 web_packager=None, hosted_packager=None, deployment_probe=None, max_recoveries=1):
     """Execute a plan with at most two authorized environmental recovery attempts.
 
     Web packager callback: ``(web_root: Path, source_review: SourceReview) -> Path``.
@@ -185,6 +185,22 @@ def execute_plan(root, plan, repository, commit, license_id, worker, *, apk_insp
                 report['status'] = 'compiled-web-unpackaged'
                 return report
             apk = Path(web_packager(root/candidates[0], source))
+        elif plan.kind == 'fullstack':
+            from .fullstack import https_origin
+            origin = https_origin(plan.metadata.get('origin'))
+            report.update(status='compiled-fullstack-unhosted',origin=origin,deployment_verified=False)
+            if deployment_probe is None:
+                return report
+            # External reviewed operator callback: verifies an already deployed
+            # source commit, actual origin, and a functional backend round trip.
+            # This library never starts or publishes arbitrary repository code.
+            evidence = deployment_probe(root,source,plan)
+            if not isinstance(evidence,dict) or evidence.get('origin')!=origin or evidence.get('commit')!=commit or evidence.get('https_verified') is not True or evidence.get('backend_roundtrip') is not True or not isinstance(evidence.get('evidence_id'),str) or not evidence['evidence_id'].strip():
+                report.update(status='deployment-unverified',failure_reason='reviewed deployment evidence missing or mismatched')
+                return report
+            report.update(status='hosted-unpackaged',deployment_verified=True,deployment_evidence_id=evidence['evidence_id'])
+            if hosted_packager is None:return report
+            apk = Path(hosted_packager(origin,source))
         else:
             apk = _artifact(root, plan.artifact_globs)
         if not apk.is_file() or apk.is_symlink() or apk.suffix.lower() != '.apk':
