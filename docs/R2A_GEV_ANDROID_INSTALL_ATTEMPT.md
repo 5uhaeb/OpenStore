@@ -1,0 +1,3 @@
+# Android 15 TCG follow-up
+
+After checkpoint 9a2c989, Android package/activity services appeared, but sys.boot_completed was still empty. adb install -r of the 52,001,394-byte internal GEV APK returned exit 1: StorageManagerService.allocateBytes raised NullPointerException because PackageManagerInternal was null. Subsequent pm path and boot property checks timed out; emulator process remained alive. This indicates an incomplete guest startup during install, not an established application incompatibility or successful installation. No launch, Android feature test, or release verified. Earlier API28 2048 runtime pass does not establish GEV compatibility. Retest only after boot_completed=1 and services are responsive. No API credentials, live tracking or AI enabled.
