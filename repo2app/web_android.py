@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private static final String HOST="appassets.androidplatform.net";
     private WebView web;
     private boolean linkPrompt;
+    ASSET_ALIAS_FIELD
     TOUCH_FIELD
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -44,6 +45,7 @@ public class MainActivity extends Activity {
         }
     }
     private void setup(Bundle state) {
+        ASSET_ALIAS_LOAD
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xffffffff);
@@ -103,7 +105,7 @@ public class MainActivity extends Activity {
                     if(file.endsWith(".svg")) mime="image/svg+xml";
                     if(file.endsWith(".json") || file.endsWith(".webmanifest")) mime="application/json";
                     if(mime==null) mime="application/octet-stream";
-                    return new WebResourceResponse(mime,mime.startsWith("text/")||mime.contains("javascript")||mime.contains("json")?"UTF-8":null,getAssets().open("www/"+file));
+                    return new WebResourceResponse(mime,mime.startsWith("text/")||mime.contains("javascript")||mime.contains("json")?"UTF-8":null,getAssets().open("www/"+ASSET_ALIAS_RESOLVE));
                 } catch(IOException e) { return denied(); }
             }
         });
@@ -159,7 +161,7 @@ public class MainActivity extends Activity {
             && u.getUserInfo()==null && LocalAssetPath.resolve(u.getPath(),u.getEncodedPath())!=null;
     }
     private boolean assetExists(String file) {
-        try(InputStream ignored=getAssets().open("www/"+file)) {return true;}
+        try(InputStream ignored=getAssets().open("www/"+ASSET_ALIAS_RESOLVE)) {return true;}
         catch(IOException failure) {return false;}
     }
     private WebResourceResponse denied() {
@@ -197,7 +199,7 @@ def resolve_web_root(source, web_root="."):
             raise ValueError("Web root must be a real source directory")
     return selected
 
-def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None,web_root=".",target_sdk=28,entry_page="index.html",version_code=1,touch_controls=None,live_sources=None):
+def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None,web_root=".",target_sdk=28,entry_page="index.html",version_code=1,touch_controls=None,live_sources=None,dedup_assets=False):
     live_sources=normalize_live_sources(live_sources)
     touch_controls=normalize_controls(touch_controls)
     if not authorized: raise ValueError("Explicit reviewed-source authorization required")
@@ -236,11 +238,17 @@ def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_
             if (project/"LICENSE").is_file():break
         if not (project/"assets"/"www"/entry_page).is_file():
             raise ValueError("Entry page not included in bundle")
+        dedup_report=None
+        if dedup_assets:
+            from .asset_dedup import deduplicate
+            dedup_report=deduplicate(project/"assets"/"www")
+            dedup_assets=bool(dedup_report["duplicate_files"])
+            if dedup_assets:(project/"assets"/"r2a-aliases.json").write_text(dedup_report["index"])
         back_attr=' android:enableOnBackInvokedCallback="false"' if compile_sdk>=33 else ''
         (project/"AndroidManifest.xml").write_text(
             '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="'+str(version_code)+'" android:versionName="'+str(version_code)+'.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="'+str(target_sdk)+'"/>'+('<uses-permission android:name="android.permission.INTERNET"/>' if live_sources else '')+'<application android:label="'+escape(name, {'"':'&quot;'})+'" android:theme="@android:style/Theme.Material.Light.NoActionBar"'+back_attr+' android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
         java=project/"src"/Path(*package.split("."))/"MainActivity.java"
-        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("LIVE_FETCH",'if(uri.getPath().startsWith("/__r2a_live/")) return LiveFetch.get(uri);' if live_sources else "").replace("TOUCH_FIELD","private TouchControls controls;" if touch_controls else "").replace("TOUCH_SETUP",("settings.setUseWideViewPort(true); settings.setLoadWithOverviewMode(true); controls=new TouchControls(this,web,root);\n"+java_controls(touch_controls)) if touch_controls else "").replace("TOUCH_LIFECYCLE","@Override protected void onPause() { if(controls!=null) controls.releaseAll(); super.onPause(); } @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if(!focused && controls!=null) controls.releaseAll(); }" if touch_controls else "").replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APP_VERSION",str(version_code)).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 and target_sdk>=35 else ""))
+        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("ASSET_ALIAS_FIELD", "private org.json.JSONObject aliases;" if dedup_assets else "").replace("ASSET_ALIAS_LOAD", 'try(java.io.InputStream in=getAssets().open("r2a-aliases.json")){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){if(out.size()+n>1048576)throw new java.io.IOException("Alias index too large");out.write(b,0,n);}aliases=new org.json.JSONObject(out.toString("UTF-8"));}catch(Exception e){throw new IllegalStateException("Invalid asset alias index",e);}' if dedup_assets else "").replace("ASSET_ALIAS_RESOLVE", "aliases.optString(file,file)" if dedup_assets else "file").replace("LIVE_FETCH",'if(uri.getPath().startsWith("/__r2a_live/")) return LiveFetch.get(uri);' if live_sources else "").replace("TOUCH_FIELD","private TouchControls controls;" if touch_controls else "").replace("TOUCH_SETUP",("settings.setUseWideViewPort(true); settings.setLoadWithOverviewMode(true); controls=new TouchControls(this,web,root);\n"+java_controls(touch_controls)) if touch_controls else "").replace("TOUCH_LIFECYCLE","@Override protected void onPause() { if(controls!=null) controls.releaseAll(); super.onPause(); } @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if(!focused && controls!=null) controls.releaseAll(); }" if touch_controls else "").replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APP_VERSION",str(version_code)).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 and target_sdk>=35 else ""))
         if live_sources:
             (java.parent/"LiveRoutes.java").write_text(ROUTES_JAVA.replace("APP_PACKAGE",package))
             (java.parent/"LiveFetch.java").write_text(FETCH_JAVA.replace("APP_PACKAGE",package).replace("LIVE_ENABLED",enabled_java(live_sources)))
@@ -248,4 +256,5 @@ def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_
         (java.parent/"LocalAssetPath.java").write_text(LOCAL_ASSET_PATH.replace("APP_PACKAGE",package))
         result=_build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)
         if not result.get("launchable_activity"): raise ValueError("Missing launchable activity")
+        if dedup_report is not None: result["asset_deduplication"]={k:v for k,v in dedup_report.items() if k not in {"aliases","index"}}
         return result
