@@ -16,6 +16,7 @@ from urllib.parse import unquote, urlsplit
 from .contracts import BuildPlan, Command, Issue
 
 MAX_FILE = 512 * 1024
+MAX_DISCOVERY_FILES = 12000
 EXCLUDED = {'.git', 'node_modules', '.next', '.svelte-kit', 'build', 'dist', '.output'}
 LOCKS = {'package-lock.json': 'npm', 'npm-shrinkwrap.json': 'npm',
          'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn', 'bun.lock': 'bun', 'bun.lockb': 'bun'}
@@ -76,7 +77,7 @@ def _files(root: Path):
             if name.startswith('.env'):
                 continue
             count += 1
-            if count > 4000:
+            if count > MAX_DISCOVERY_FILES:
                 raise ValueError('Source tree exceeds web discovery file limit.')
             yield (Path(directory) / name).relative_to(root).as_posix()
 
@@ -171,7 +172,7 @@ def _configs(root: Path, stem: str) -> str:
 def _environment(root: Path, names=()) -> list[str]:
     required = set()
     for name in _files(root):
-        if name.endswith(('.js', '.ts', '.jsx', '.tsx', '.mjs', '.vue', '.svelte')):
+        if name.endswith(('.js', '.ts', '.jsx', '.tsx', '.mjs', '.vue', '.svelte')) and not re.search(r'(^|/)(?:tests?|__tests__)/|\.(?:test|spec)\.[^.]+$', name):
             text = _read(root, name)
             required.update(re.findall(r'(?:process\.env\.|import\.meta\.env\.)([A-Z][A-Z0-9_]+)', text))
     return sorted(required - {'NODE_ENV', 'BASE_URL', 'MODE', 'DEV', 'PROD', 'SSR'} - set(names))
@@ -222,7 +223,12 @@ def plan_web(root, framework=None, *, workspace=None, env_names=()) -> BuildPlan
         runtime = pkg.get('dependencies', {})
         server = sorted(SERVER_DEPS.intersection(runtime))
         paths = list(_files(app))
-        if server or any(p.startswith(('pages/api/', 'app/api/', 'src/app/api/')) or '/+server.' in p or '/+page.server.' in p or '/+layout.server.' in p for p in paths):
+        middleware = []
+        for name in paths:
+            if name.startswith(('server/', 'api/')) and name.endswith(('.js','.mjs','.ts','.cjs')) and not re.search(r'\.(?:test|spec)\.[^.]+$', name):
+                if re.search(r'\bconfigure(?:Preview)?Server\b|\bserver\.middlewares\b', _read(app, name)):
+                    middleware.append(name)
+        if server or middleware or any(p.startswith(('pages/api/', 'app/api/', 'src/app/api/')) or '/+server.' in p or '/+page.server.' in p or '/+layout.server.' in p for p in paths):
             issues.append(Issue('backend-required', 'Backend dependencies or server routes require a running backend; offline wrapping is not equivalent.'))
         if (app / '.env').exists() or any((app / name).exists() for name in ('.env.local', '.env.production')):
             issues.append(Issue('environment-review-required', 'Local environment files must be reviewed and excluded from APK assets.'))
