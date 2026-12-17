@@ -1,0 +1,16 @@
+{
+  "id": "suhaebshaik/openstore-three-adapters-gpu",
+  "title": "OpenStore Three Adapters GPU",
+  "code_file": "probe.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "suhaebshaik/openstore-pong-touch-v5",
+    "suhaebshaik/openstore-android-alpha-testpack"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
