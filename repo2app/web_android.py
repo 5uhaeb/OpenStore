@@ -8,6 +8,7 @@ import re
 from xml.sax.saxutils import escape
 from .direct_android import _build, _copy_tree, PACKAGE
 from .touch_controls import normalize_controls, java_controls, JAVA as TOUCH_JAVA
+from .live_sources import normalize_live_sources, enabled_java, ROUTES_JAVA, FETCH_JAVA
 
 JAVA=r'''package APP_PACKAGE;
 import android.app.Activity;
@@ -88,6 +89,7 @@ public class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri=request.getUrl();
                 if (!allowed(uri) || !"GET".equals(request.getMethod())) return denied();
+                LIVE_FETCH
                 String path=uri.getPath();
                 String file=LocalAssetPath.resolve(path,uri.getEncodedPath());
                 if(file==null) return denied();
@@ -195,7 +197,8 @@ def resolve_web_root(source, web_root="."):
             raise ValueError("Web root must be a real source directory")
     return selected
 
-def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None,web_root=".",target_sdk=28,entry_page="index.html",version_code=1,touch_controls=None):
+def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_id,package,name,authorized=False,key_root=None,web_root=".",target_sdk=28,entry_page="index.html",version_code=1,touch_controls=None,live_sources=None):
+    live_sources=normalize_live_sources(live_sources)
     touch_controls=normalize_controls(touch_controls)
     if not authorized: raise ValueError("Explicit reviewed-source authorization required")
     if not PACKAGE.fullmatch(package) or not name or len(name)>100: raise ValueError("Invalid application identity")
@@ -235,9 +238,12 @@ def build_web(source,output,platform_jar,r8_jar,tools,source_url,commit,license_
             raise ValueError("Entry page not included in bundle")
         back_attr=' android:enableOnBackInvokedCallback="false"' if compile_sdk>=33 else ''
         (project/"AndroidManifest.xml").write_text(
-            '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="'+str(version_code)+'" android:versionName="'+str(version_code)+'.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="'+str(target_sdk)+'"/><application android:label="'+escape(name, {'"':'&quot;'})+'" android:theme="@android:style/Theme.Material.Light.NoActionBar"'+back_attr+' android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
+            '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+package+'" android:versionCode="'+str(version_code)+'" android:versionName="'+str(version_code)+'.0"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="'+str(target_sdk)+'"/>'+('<uses-permission android:name="android.permission.INTERNET"/>' if live_sources else '')+'<application android:label="'+escape(name, {'"':'&quot;'})+'" android:theme="@android:style/Theme.Material.Light.NoActionBar"'+back_attr+' android:allowBackup="false" android:usesCleartextTraffic="false"><activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
         java=project/"src"/Path(*package.split("."))/"MainActivity.java"
-        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("TOUCH_FIELD","private TouchControls controls;" if touch_controls else "").replace("TOUCH_SETUP",("settings.setUseWideViewPort(true); settings.setLoadWithOverviewMode(true); controls=new TouchControls(this,web,root);\n"+java_controls(touch_controls)) if touch_controls else "").replace("TOUCH_LIFECYCLE","@Override protected void onPause() { if(controls!=null) controls.releaseAll(); super.onPause(); }" if touch_controls else "").replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APP_VERSION",str(version_code)).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 and target_sdk>=35 else ""))
+        java.parent.mkdir(parents=True);java.write_text(JAVA.replace("LIVE_FETCH",'if(uri.getPath().startsWith("/__r2a_live/")) return LiveFetch.get(uri);' if live_sources else "").replace("TOUCH_FIELD","private TouchControls controls;" if touch_controls else "").replace("TOUCH_SETUP",("settings.setUseWideViewPort(true); settings.setLoadWithOverviewMode(true); controls=new TouchControls(this,web,root);\n"+java_controls(touch_controls)) if touch_controls else "").replace("TOUCH_LIFECYCLE","@Override protected void onPause() { if(controls!=null) controls.releaseAll(); super.onPause(); }" if touch_controls else "").replace("APP_PACKAGE",package).replace("ENTRY_PAGE",entry_page).replace("APP_VERSION",str(version_code)).replace("APPLY_INSETS",MODERN_INSETS if compile_sdk>=30 and target_sdk>=35 else ""))
+        if live_sources:
+            (java.parent/"LiveRoutes.java").write_text(ROUTES_JAVA.replace("APP_PACKAGE",package))
+            (java.parent/"LiveFetch.java").write_text(FETCH_JAVA.replace("APP_PACKAGE",package).replace("LIVE_ENABLED",enabled_java(live_sources)))
         if touch_controls: (java.parent/"TouchControls.java").write_text(TOUCH_JAVA.replace("APP_PACKAGE",package))
         (java.parent/"LocalAssetPath.java").write_text(LOCAL_ASSET_PATH.replace("APP_PACKAGE",package))
         result=_build(project,output,platform_jar,r8_jar,tools,source_url,commit,license_id,key_root)

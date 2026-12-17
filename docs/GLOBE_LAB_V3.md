@@ -1,0 +1,7 @@
+# Globe Lab V3 hybrid benchmark
+
+Upstream 6,022 tracked files, 152,918,587 bytes, commit f10ab10ce116b40f7189a7009fc7a573cc36b07e. Selected-source adaptation, not an automatic conversion or size-equivalent comparison. Cesium 1.138.0 exact integrity from upstream lockfile, three selected MIT modules, public domain Natural Earth cities and USGS snapshot. No restricted datasets bundled.
+
+V2 offline 6,204,857 bytes; V3 hybrid 6,217,145 bytes (+12,288 bytes); APK build 9.686s excluding source/tool preparation. SHA256 b840fc5d748dee2b8f31fbce5ac722d622c86d1092dca63c9d07954e2b4f30a8. CRC, launcher, v1/v2/v3 debug signatures verified. INTERNET is the sole manifest permission. Same package/cert as V2. 283 tests plus eight subtests passed.
+
+Headless Chromium with SwiftShader and mobile viewport: globe boot, 186 cities, earthquake snapshot, layer controls, and four live on-demand buttons passed using a test HTTP proxy with real provider responses. NOAA PNG, Open-Meteo modeled weather, USGS refresh and regional adsb.lol density returned successfully. No page exceptions, failed HTTP responses or worker errors observed during test. Java route tests passed, Android native HTTPS execution and touch/GPU performance still unverified. No paid resources or GitHub Actions invoked. Fresh Colab CPU used; Kaggle credential unavailable, APK at /content/openstore-globe-lab-v3-live-debug.apk in runtimes/openstore-globe-alpha. No external artifact upload completed.
